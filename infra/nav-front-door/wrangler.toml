@@ -1,0 +1,5 @@
+name = "nav-front-door"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = false
+routes = [{ pattern = "cmd-m110rk.vera.baby/*", zone_name = "vera.baby" }]
