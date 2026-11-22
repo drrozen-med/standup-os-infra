@@ -517,6 +517,26 @@ python3 nav.py brief --table                            # the live snapshot, per
 The "Needs you" chip counts the sorter's `needs-you` too. The row shows the
 label (hover for why); idle and working are not labelled to keep rows quiet.
 
+## Pages open in Orca
+
+The browser-icon button in the sidebar tools (next to Today) opens **Pages open
+in Orca**: every browser page Uri has open in Orca right now, grouped
+project → workspace, each a click-to-open link. It is a live, read-only mirror
+of Orca's own tab state (`workspaceSession` in Orca's profile DB, read on a
+copy like the workspace reader): a page appears while its tab is open and
+leaves on the next refresh when it closes. Nothing is stored, hidden or
+deleted — only the pages actually open in Orca are shown, never history.
+
+```bash
+python3 nav.py pages --table    # the same list in the terminal
+python3 nav.py pages            # JSON: {ok, found, count, groups: [{project, workspace, path, pages}]}
+```
+
+The endpoint is `GET /api/orca/pages`; the panel refreshes itself on the normal
+10 s cycle (server-side cache 10 s). Workspace names follow the same
+`orca.py` mapping the session tree uses, so a page sits under the same group
+name as the sessions of that workspace.
+
 ## Workspaces: show everything, share a link
 
 In the sidebar, a workspace's ⋯ menu has two extra entries:

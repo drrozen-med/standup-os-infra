@@ -9,6 +9,8 @@ profile_state_documents(domain TEXT PK, payload TEXT JSON, ...). Domains used:
                      createdWithAgent, ...}}  (defaults are omitted on write)
 - folderWorkspaces: [{id, name, folderPath, isArchived, ...}]  (non-git folders)
 - settings:         {workspaceDir, nestWorkspaces, ...}
+- workspaceSession: the live tab state, incl. browserTabsByWorktree /
+                     browserPagesByWorkspace — the pages Uri has open right now
 
 An empty displayName means "show the branch name", so we read the branch
 from the worktree's .git file. The DB runs in WAL mode; we copy db + wal +
@@ -155,6 +157,78 @@ def load_workspaces(data_dir=None):
             ws, meta = [], {"found": True, "db": str(db), "error": str(e)}
         _cache["sig"], _cache["val"] = sig, (ws, meta)
         return _cache["val"]
+
+
+_pages_lock = threading.Lock()
+_pages_cache: dict = {"at": 0.0, "sig": None, "val": ([], {"found": False})}
+
+
+def parse_pages(docs):
+    """workspaceSession doc -> the browser pages open in Orca right now.
+
+    One row per open page: {id, worktree_id, path, url, title, favicon, created_at}.
+    A browser tab with several pages contributes each of them; a tab whose pages
+    are not in browserPagesByWorkspace falls back to the tab's own url/title.
+    Rows without a url are dropped — a page is a place you can open.
+    """
+    session = docs.get("workspaceSession") or {}
+    if isinstance(session, str):
+        try:
+            session = json.loads(session)
+        except (TypeError, ValueError):
+            session = {}
+    tabs_by_wt = session.get("browserTabsByWorktree") or {}
+    pages_by_tab = session.get("browserPagesByWorkspace") or {}
+    out = []
+    for wt, tabs in tabs_by_wt.items():
+        if not isinstance(tabs, list):
+            continue
+        path = wt.split("::", 1)[1] if "::" in wt else ""
+        for tab in tabs:
+            if not isinstance(tab, dict):
+                continue
+            pages = pages_by_tab.get(tab.get("id")) or []
+            rows = [p for p in pages if isinstance(p, dict)] or [tab]
+            for p in rows:
+                url = str(p.get("url") or "")
+                if not url:
+                    continue
+                out.append({
+                    "id": str(p.get("id") or tab.get("id") or ""),
+                    "worktree_id": wt,
+                    "path": path.rstrip("/"),
+                    "url": url,
+                    "title": str(p.get("title") or ""),
+                    "favicon": str(p.get("faviconUrl") or ""),
+                    "created_at": p.get("createdAt") or 0,
+                })
+    return out
+
+
+def load_pages(data_dir=None):
+    """-> (pages, meta). Same read-only copy-and-cache pattern as load_workspaces."""
+    with _pages_lock:
+        if time.time() - _pages_cache["at"] < _RELOAD_SECS:
+            return _pages_cache["val"]
+        _pages_cache["at"] = time.time()
+        d, db = find_db(data_dir)
+        if not db:
+            _pages_cache["val"] = ([], {"found": False, "dir": str(d) if d else None})
+            return _pages_cache["val"]
+        try:
+            sig = tuple((Path(str(db) + s).stat().st_mtime_ns if Path(str(db) + s).exists() else 0)
+                        for s in ("", "-wal"))
+        except OSError:
+            sig = None
+        if sig is not None and sig == _pages_cache["sig"]:
+            return _pages_cache["val"]
+        try:
+            pages = parse_pages(_read_domains(db, ("workspaceSession",)))
+            meta = {"found": True, "db": str(db), "count": len(pages)}
+        except (sqlite3.Error, OSError, ValueError) as e:
+            pages, meta = [], {"found": True, "db": str(db), "error": str(e)}
+        _pages_cache["sig"], _pages_cache["val"] = sig, (pages, meta)
+        return _pages_cache["val"]
 
 
 def workspace_for(workspaces, cwd, branch=""):

@@ -753,6 +753,9 @@ def build_parser():
     _add_global_options(bdig, subcommand=True)
     bdig.add_argument("--day", default="", help="YYYY-MM-DD (default today)")
 
+    pg = subparsers.add_parser("pages", help="the browser pages open in Orca right now, grouped project > workspace (live, read-only)")
+    _add_global_options(pg, subcommand=True)
+
     ws = subparsers.add_parser("ws", help="resolve a workspace link (from the ⋯ menu, Copy link) and list all its sessions, hidden included")
     _add_global_options(ws, subcommand=True)
     ws.add_argument("link", help="the copied link, or just its #g=... part")
@@ -2322,6 +2325,29 @@ def cmd_log(args, client):
     return 0
 
 
+def cmd_pages(args, client):
+    out = client.get("/api/orca/pages")
+    if not args.table:
+        print_json(out)
+        return 0
+    if not out.get("found"):
+        print("Orca's state was not found on this Mac")
+        return 1
+    if out.get("meta", {}).get("error"):
+        print("Could not read Orca: %s" % out["meta"]["error"])
+        return 1
+    print("%d open page%s in Orca" % (out.get("count", 0), "" if out.get("count") == 1 else "s"))
+    last = None
+    for g in out.get("groups") or []:
+        if g["project"] != last:
+            print("\n%s" % g["project"])
+            last = g["project"]
+        print("  %s" % (g["workspace"] or "(workspace)"))
+        for p in g["pages"]:
+            print("    %-58s %s" % ((p.get("title") or "")[:58], p["url"]))
+    return 0
+
+
 def cmd_digest(args, client):
     out = client._request("/api/digest" + ("?day=" + urllib.parse.quote(args.day) if args.day else ""))
     if not args.table:
@@ -2976,6 +3002,8 @@ def main(argv=None):
             return cmd_find(args, client)
         if args.command == "log":
             return cmd_log(args, client)
+        if args.command == "pages":
+            return cmd_pages(args, client)
         if args.command == "digest":
             return cmd_digest(args, client)
     except UsageError as exc:

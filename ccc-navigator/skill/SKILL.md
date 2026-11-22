@@ -82,6 +82,7 @@ python3 nav.py rename session claude:1234 "Billing fix"
 | `nick KEY NAME` | rename one session in the navigator only |
 | `icon --set EMOJI` | project/group icon |
 | `audit` | plan a cleanup before you make one |
+| `pages` | the browser pages open in Orca right now, grouped project → workspace (live, read-only) |
 | `status` | navigator + CCC health |
 
 Filters shared by most commands: `--repo`, `--group`, `--engine`, `--older AGE`, `--newer AGE`,

@@ -2012,6 +2012,35 @@ def desk_open(now=None):
     return bool(seen) and (now or time.time()) - max(seen) < DESK_FRESH_S
 
 
+def orca_pages_view(app):
+    """GET /api/orca/pages: the browser pages open in Orca right now, grouped by workspace.
+    Read-only mirror of Orca's own tab state — a page appears while its tab is open and
+    leaves when it closes; nothing here is stored, hidden or deleted by the Navigator."""
+    pages, meta = orca.load_pages(app.args.orca_dir)
+    ws, _ = orca.load_workspaces(app.args.orca_dir)
+    names = (app.state.snapshot().get("repo_names") or {})
+    groups = {}
+    for p in pages:
+        # exact path first: workspace_for's prefix match would fold /x/proj-wt into /x/proj
+        w = next((x for x in ws if x["path"] == p["path"]), None) or orca.workspace_for(ws, p["path"])
+        if w:
+            repo_key, repo_name, ws_name = w["repo_path"] or w["path"], w["repo_name"], w["name"]
+        else:
+            repo_key = p["path"]
+            repo_name, ws_name = Path(p["path"]).name, ""
+        if not repo_key:
+            continue
+        gk = repo_key + "::" + ws_name
+        g = groups.setdefault(gk, {"repo": repo_key, "project": names.get(repo_key) or repo_name
+                                   or Path(repo_key).name, "workspace": ws_name,
+                                   "path": (w["path"] if w else p["path"]), "pages": []})
+        g["pages"].append({"id": p["id"], "url": p["url"], "title": p["title"],
+                           "favicon": p["favicon"], "created_at": p["created_at"]})
+    out = sorted(groups.values(), key=lambda g: (g["project"].lower(), g["workspace"].lower()))
+    return {"ok": not meta.get("error"), "found": bool(meta.get("found")),
+            "count": len(pages), "groups": out, "meta": meta, "at": time.time()}
+
+
 REPORT_BYTES = 400_000
 
 
@@ -3231,6 +3260,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, dict(self.app.decisions_view(), ok=True))
         if u.path == "/api/supervisor":
             return self._send(200, dict(supervisor_view(), ok=True))
+        if u.path == "/api/orca/pages":
+            return self._send(200, orca_pages_view(self.app))
         if u.path == "/api/alerts":
             return self._send(200, alerts_view(self.app))
         if u.path == "/api/presence":
