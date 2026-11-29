@@ -61,20 +61,58 @@ RUNIT = {
 }
 MAX_ACTIVE = int(os.environ.get("RUNNER_ADMISSION_MAX", "4"))
 RESTART_COOLDOWN = int(os.environ.get("RUNNER_ADMISSION_COOLDOWN", "900"))  # seconds between restarts of one runner
+# .251 has four vCPUs and ~70% of them are stolen by the hypervisor, so a job really gets a
+# fraction of a core. Ten awake runners (one per repo, all with queued work) put ten jobs on the
+# box at once and every long suite blows its timeout. The load, not the runner count, is the real
+# governor: above this many load units per CPU no new runner is woken and idle runners are shed.
+LOAD_PER_CPU = float(os.environ.get("RUNNER_ADMISSION_LOAD_PER_CPU", "4"))
+NCPU = int(os.environ.get("RUNNER_ADMISSION_NCPU", "4"))
+LOAD_LIMIT = LOAD_PER_CPU * NCPU
+# Repos whose runners must never be stopped by admission. boardsBridge CI gates tonight's merges;
+# admission's GitHub run-status read can lag (parse/lag bug) and falsely report "no work",
+# causing mid-job cancellations. Remove once runner-admission stop-decision is proven safe.
+STOP_EXEMPT_REPOS = {"boardsBridge"}
 STATE = os.path.expanduser("~/.ccc-navigator/runner-admission-state.json")
 SSH = ["ssh", "-o", "ConnectTimeout=20", "-o", "BatchMode=yes", HOST]
 
 
 def runs(repo, status):
-    """The repo's runs in a status (queued, in_progress), newest first."""
-    out = subprocess.run(
-        ["gh", "api", "repos/drrozen-med/%s/actions/runs?status=%s&per_page=20" % (repo, status),
-         "--jq", "[.workflow_runs[] | {id, name, created_at, head_branch}]"],
-        capture_output=True, text=True)
+    """The repo's runs in a status (queued, in_progress), newest first.
+
+    A run waiting for a runner can show up as "pending" instead of "queued" (GitHub does that for
+    scheduled runs and for runs held in a concurrency group), so "queued" means both: a pending run
+    is work the runner has to pick up, and a runner whose repo only has a pending run must stay
+    awake or that run waits for hours.
+
+    FAIL-SAFE: on any fetch/parse error, return a sentinel "unknown work" entry so callers never
+    stop a runner because they couldn't read GitHub state. Stopping a busy runner kills jobs.
+    """
+    statuses = [status]
+    if status == "queued":
+        statuses.append("pending")
+    got = []
     try:
-        return json.loads(out.stdout or "[]")
-    except ValueError:
-        return []
+        for st in statuses:
+            out = subprocess.run(
+                ["gh", "api", "repos/drrozen-med/%s/actions/runs?status=%s&per_page=20" % (repo, st),
+                 "--jq", "[.workflow_runs[] | {id, name, created_at, head_branch}]"],
+                capture_output=True, text=True, timeout=30)
+            if out.returncode != 0:
+                raise RuntimeError("gh api rc=%s stderr=%r" % (out.returncode, (out.stderr or "")[:200]))
+            data = json.loads(out.stdout or "[]")
+            if not isinstance(data, list):
+                raise TypeError("expected list, got %r" % type(data).__name__)
+            for item in data:
+                if isinstance(item, dict):
+                    got.append(item)
+                else:
+                    sys.stderr.write("runner-admission: ignoring non-dict run item %r\n" % (item,))
+        got.sort(key=lambda r: r.get("created_at") or "" if isinstance(r, dict) else "", reverse=True)
+        return got
+    except Exception as e:
+        sys.stderr.write("runner-admission: runs(%r,%r) failed-safe: %s\n" % (repo, status, e))
+        # Conservative sentinel: assume there may be work so callers do not stop runners.
+        return [{"id": "unknown", "name": "unknown", "created_at": "", "head_branch": "main", "_unknown": True}]
 
 
 def unit_state(unit):
@@ -82,6 +120,16 @@ def unit_state(unit):
     out = subprocess.run(SSH + ["incus exec %s -- systemctl is-active %s" % (CONTAINER, unit)],
                          capture_output=True, text=True)
     return (out.stdout or "").strip()
+
+
+def container_load():
+    """The 1-minute load average inside the CI container (0.0 when it cannot be read)."""
+    out = subprocess.run(SSH + ["incus exec %s -- cat /proc/loadavg" % CONTAINER],
+                         capture_output=True, text=True)
+    try:
+        return float((out.stdout or "0").split()[0])
+    except (ValueError, IndexError):
+        return 0.0
 
 
 _RUNNER_INFO = {}
@@ -113,12 +161,23 @@ _BUSY_DIRS = None
 def container_busy_dirs():
     """The runner directories on .251 that currently run a job (the worker processes).
     GitHub's own "busy" flag stays true for minutes after a runner was killed mid-job, and
-    trusting it would keep dead runners awake and let the concurrency drift."""
+    trusting it would keep dead runners awake and let the concurrency drift.
+
+    FAIL-SAFE: on SSH/command failure return None (unknown), not an empty set. An empty set
+    would make runner_busy fall back to GitHub's laggy busy flag and can stop mid-job runners.
+    """
     global _BUSY_DIRS
     if _BUSY_DIRS is None:
         cmd = r"""pgrep -af Runner.Worker | sed -n 's/.*\(\/opt\/gha[a-z0-9-]*\)\/bin.*/\1/p' | sort -u"""
-        out = subprocess.run(SSH + ["incus exec %s -- bash -c %s" % (CONTAINER, cmd)],
-                             capture_output=True, text=True, timeout=60)
+        try:
+            out = subprocess.run(SSH + ["incus exec %s -- bash -c %s" % (CONTAINER, cmd)],
+                                 capture_output=True, text=True, timeout=60)
+        except Exception as e:
+            sys.stderr.write("runner-admission: container_busy_dirs failed: %s\n" % e)
+            return None
+        if out.returncode != 0:
+            sys.stderr.write("runner-admission: container_busy_dirs rc=%s stderr=%r\n" % (out.returncode, (out.stderr or "")[:200]))
+            return None
         _BUSY_DIRS = set(out.stdout.split())
     return _BUSY_DIRS
 
@@ -147,9 +206,17 @@ DIR = {
 
 
 def runner_busy(repo, unit):
-    """True when this runner is actually running a job (the container's worker processes)."""
+    """True when this runner is actually running a job (the container's worker processes).
+
+    FAIL-SAFE: if we cannot determine busy state (SSH failure), assume busy so admission never
+    stops a runner that might be mid-job.
+    """
     dirs = container_busy_dirs()
+    if dirs is None:
+        sys.stderr.write("runner-admission: busy state unknown for %s, assuming busy\n" % unit)
+        return True
     if not dirs:
+        # No Runner.Worker processes observed at all; fall back to GitHub busy flag.
         return bool((runner_info(repo).get(RUNIT.get(unit, unit.split(".")[-2])) or {}).get("busy"))
     return DIR.get(unit, "") in dirs
 
@@ -277,6 +344,8 @@ def main():
     # keeps its primary runner.
     awake = sum(len(v) for v in active_now.values())
     busy = sum(1 for repo, units in active_now.items() for u in units if runner_busy(repo, u))
+    load = container_load()
+    overloaded = load >= LOAD_LIMIT
 
     def keep_first(repo):
         """The runner of this repo that is kept awake when there is room for only one."""
@@ -290,6 +359,8 @@ def main():
     #    runner, so the start/stop does not flap while a run is still being registered.
     now_ts = time.time()
     for repo, units in active_now.items():
+        if repo in STOP_EXEMPT_REPOS:
+            continue
         q, r, _qm = need.get(repo, (0, 0, 0))
         if q or r:
             continue
@@ -328,6 +399,8 @@ def main():
         for _qm, _q, repo, unit in candidates:
             if awake <= args.max:
                 break
+            if repo in STOP_EXEMPT_REPOS:
+                continue
             if (repo, unit) in stopped:
                 continue
             stopped.append((repo, unit))
@@ -338,9 +411,11 @@ def main():
     #    Shed load deliberately: stop a runner of a repo with a deep queue (its job is the least
     #    urgent one to finish, and its owner can re-run it), at most a couple per pass so the queue
     #    keeps moving. A runner that is the only one for a repo whose MAIN run waits is never taken.
-    if awake > args.max:
+    if awake > args.max or overloaded:
         shed = []
         for repo, units in active_now.items():
+            if repo in STOP_EXEMPT_REPOS:
+                continue
             q, r, qm = need.get(repo, (0, 0, 0))
             if not q and not r:
                 continue
@@ -358,6 +433,8 @@ def main():
         for _q, repo, unit in shed[:2]:
             if awake <= args.max:
                 break
+            if repo in STOP_EXEMPT_REPOS:
+                continue
             if (repo, unit) in stopped:
                 continue
             stopped.append((repo, unit))
@@ -366,7 +443,11 @@ def main():
     # 3. wake a runner for a repo that is waiting. A repo's PRIMARY runner is always woken when its
     #    repo has queued work: sleeping it is what made PR #98's CI wait for a human (the unit was
     #    stopped, so Restart=always could not bring it back). The cap only limits the EXTRA runners.
+    #    But when the box is already thrashing (load over the limit) NO new runner is woken: a
+    #    tenth job on four stolen cores does not start a queue, it only starves the jobs in flight.
     for repo in wanted:
+        if overloaded:
+            break
         primary = RUNNERS.get(repo)
         units = ([primary] if primary else []) + EXTRA.get(repo, [])
         for unit in units:
@@ -381,6 +462,7 @@ def main():
         for repo in sorted(need):
             q, r, qm = need[repo]
             print("%-22s queued=%-3d running=%-3d main=%-3d %s" % (repo, q, r, qm, ",".join(active_now.get(repo, [])) or "-"))
+        print("load %.1f (limit %.1f)" % (load, LOAD_LIMIT))
         print("would start:", started)
         print("would stop: ", stopped)
         return 0

@@ -1,0 +1,2239 @@
+{
+  "generated_at": "2026-11-22T07:51:18.227057+00:00",
+  "lane_titles": {
+    "aba-cdl-launch": "ABA + CDL launch",
+    "airlinebridge": "AirlineBridge release",
+    "shlav-bet": "Shlav Bet",
+    "run-residency": "Run Residency",
+    "gtm-crm": "GTM / CRM",
+    "platform-cost": "Platform and cost",
+    "vera": "Vera",
+    "private-clinic": "Private Clinic",
+    "nursebridge": "NurseBridge Prep",
+    "road-trip": "Road Trip Companion"
+  },
+  "live": {
+    "ok": true,
+    "window": "7d",
+    "lanes": {
+      "gtm-crm": {
+        "counts": {
+          "idle": 27,
+          "done": 3,
+          "working": 1,
+          "stale": 9,
+          "needs-you": 3,
+          "dismissed": 2
+        },
+        "attention": [
+          {
+            "key": "claude:e5fb422f-6522-4c24-87ce-2973336c79b1",
+            "project": "Marketing & CRM",
+            "group": "",
+            "title": "Email draft and website review",
+            "engine": "claude",
+            "why": "Is the stock-style hero photo OK to use in your signature?",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795178532.179,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:9ea793e5-d9c8-4e8e-811e-d4afae8f7e0e",
+            "project": "Marketing & CRM",
+            "group": "",
+            "title": "Gabi Ashkenazi",
+            "engine": "claude",
+            "why": "2. **Your call:** whether to send that case by 25 Nov or push the date.",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795062677.435,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:65979b88-3006-4765-a3b6-47ac36b0311c",
+            "project": "Marketing & CRM",
+            "group": "",
+            "title": "CRM skill briefing",
+            "engine": "claude",
+            "why": "2. Your call: send her full name as it appears on a badge or card, if you have one.",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1794907843.751,
+            "label": "needs-you"
+          }
+        ],
+        "working": [
+          {
+            "key": "pi:01a2016f-fd11-73da-8a3d-319fcd433178",
+            "project": "Marketing & CRM",
+            "group": "Navigator",
+            "title": "co-pilot",
+            "engine": "pi",
+            "why": "quiet for 0 min",
+            "note": "CORRECTION to fleet-all-providers-quota-2026-11-22: the CDL owner failures were NOT purely quota. Two independent bugs: (1) outsourcerer 0.13.5 CACHE copy emitted invalid JSON in its per-run OpenCode ",
+            "marked_by_you": false,
+            "mtime": 1795333878.07329
+          }
+        ]
+      },
+      "shlav-bet": {
+        "counts": {
+          "stale": 1
+        },
+        "attention": [],
+        "working": []
+      },
+      "aba-cdl-launch": {
+        "counts": {
+          "stale": 14,
+          "needs-you": 10,
+          "idle": 62,
+          "done": 10,
+          "working": 7,
+          "blocked": 1
+        },
+        "attention": [
+          {
+            "key": "batch:a938a9cba9ef",
+            "project": "BoardsBridge",
+            "group": "case-copilots",
+            "title": "RULE: The database is the only copy of a case. Pull the latest version with `weekly-spec-save`, edit only the scratch copy, and save it stra\u2026",
+            "engine": "claude",
+            "why": "waiting on an approval or question in CCC",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795266376.221,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:8731801b-dc2f-49a1-a015-1c490ed5a260",
+            "project": "BoardsBridge",
+            "group": "Pivot",
+            "title": "btw: what are you doing tldr in plain english right now?",
+            "engine": "claude",
+            "why": "I didn't ask you anything, and nothing needs your input right now. The money is the real limit. If the $8 runs out before the end, I'll park the remainder as \"s",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795169055.765,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:a27ac3db-7731-4fb3-b0fb-61ef11bb2366",
+            "project": "BoardsBridge",
+            "group": "",
+            "title": "Pilot launch readiness review",
+            "engine": "claude",
+            "why": "Which pilot program and start date should I lock in?",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795168903.158,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:6c6b83b4-40e9-40d5-8f68-4d34b9a8246a",
+            "project": "BoardsBridge",
+            "group": "Pivot",
+            "title": "btw: I'm not sure it won whole-section is cheaper, higher passin...",
+            "engine": "claude",
+            "why": "**Decision for you:** should I test that hybrid on the same 100 pages (about $1) before we decide?",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795154964.787,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:4dcd9b8c-8348-4702-a19c-c04c0dbd0be6",
+            "project": "BoardsBridge",
+            "group": "",
+            "title": "iOS audio session start click regression",
+            "engine": "claude",
+            "why": "2. Your call, if you want a deeper tidy: tell the \"putting order\" session or me to own it, so two sessions don't collide.",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795151142.657,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:2115e4f5-7b47-4ddc-a035-22351e0f9bc6",
+            "project": "BoardsBridge",
+            "group": "Pivot",
+            "title": "Side chat",
+            "engine": "claude",
+            "why": "**Decision for you:** should trauma extraction use the free model lane first, with Mercury 3 only for failures, or should I raise the Inception ceiling from $11",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795115298.152,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:50503f8c-d104-4acf-b57c-b5fa5b932a17",
+            "project": "BoardsBridge",
+            "group": "Pivot",
+            "title": "Building infrastructure for weekly residency case production",
+            "engine": "claude",
+            "why": "**Decision for you:** may I run the ingestion on the production server once the pull request is up, or should the pediatric authoring session do that step?",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795101006.24,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:3aa57dc7-b406-40cf-b42e-0da07600d38b",
+            "project": "BoardsBridge",
+            "group": "Pivot",
+            "title": "log mining (fork)",
+            "engine": "claude",
+            "why": "3. Your call after that: whether this goes to production, and whether to shorten the half-second pause as well.",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795034741.703,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:83f2a1b3-6869-494c-a7b6-db297ef20edd",
+            "project": "BoardsBridge",
+            "group": "",
+            "title": "log mining",
+            "engine": "claude",
+            "why": "2. Your call: should a weekly simulation always use the full time (more follow-ups when answers are weak), or is ending when all topics are covered right? I rec",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795029224.828,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:4f107897-fc09-42c0-9d14-ec6ae0d14a71",
+            "project": "BoardsBridge",
+            "group": "Pivot",
+            "title": "Trauma anesthesia evidence check for 12 cases",
+            "engine": "claude",
+            "why": "- Can someone download the paywalled papers by hand and drop them in a folder for me to ingest?",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795028062.714,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:19690820-4c92-44db-b5f3-1f5e043f8dd4",
+            "project": "BoardsBridge",
+            "group": "",
+            "title": "Hebrew Family Medicine App Architecture",
+            "engine": "claude",
+            "why": "Should I start extracting the shared package now, or wait until after the congress?",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795118872.223,
+            "label": "blocked"
+          }
+        ],
+        "working": [
+          {
+            "key": "pi:01a1ffa4-b749-758c-99ab-c62e8cc5dbf7",
+            "project": "BoardsBridge",
+            "group": "weekly-questions-batch1b",
+            "title": "Feature Wave Orchestration",
+            "engine": "pi",
+            "why": "quiet for 1 h",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795328602.0968633
+          },
+          {
+            "key": "batch:7f4f8844f919",
+            "project": "BoardsBridge",
+            "group": "weekly-questions-batch1b",
+            "title": "Continue work from the prior Orca session using the context below. The prior provider session is read-only context; do not resume or modify \u2026",
+            "engine": "pi",
+            "why": "quiet for 0 min",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795333980.7498355
+          },
+          {
+            "key": "pi:01a1faeb-51fa-70a9-8cf3-da8ecd5ed3b6",
+            "project": "BoardsBridge",
+            "group": "weekly-questions-batch1b",
+            "title": "hey",
+            "engine": "pi",
+            "why": "quiet for 0 min",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795333921.446318
+          },
+          {
+            "key": "pi:01a20225-e967-7283-95c2-76ebac9be1f0",
+            "project": "BoardsBridge",
+            "group": "weekly-questions-batch1b",
+            "title": "codebase-analyzer#d8ba7dc4",
+            "engine": "pi",
+            "why": "quiet for 5 min",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795333546.7738073
+          },
+          {
+            "key": "pi:01a201f9-c6e7-7283-95c2-76e977b2da94",
+            "project": "BoardsBridge",
+            "group": "weekly-questions-batch1b",
+            "title": "codebase-analyzer#2e21633b",
+            "engine": "pi",
+            "why": "quiet for 1 h",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795330097.5180883
+          },
+          {
+            "key": "pi:01a1ffd9-100d-77a1-8e9b-7bd154fe034e",
+            "project": "BoardsBridge",
+            "group": "weekly-questions-batch1b",
+            "title": "Weekly Cases SSOT Playbook",
+            "engine": "pi",
+            "why": "quiet for 1 h",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795329506.6707346
+          },
+          {
+            "key": "pi:01a2019e-9131-72b3-bfc4-b400ab52f32d",
+            "project": "BoardsBridge",
+            "group": "weekly-questions-batch1b",
+            "title": "general-purpose#a35fbe24",
+            "engine": "pi",
+            "why": "**BB#3550 must deploy before the modal is live** \u2014 stated in the PR body and SSOT.",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795328371.9645762
+          }
+        ]
+      },
+      "other": {
+        "counts": {
+          "needs-you": 4,
+          "working": 4,
+          "idle": 33,
+          "stale": 1,
+          "done": 1
+        },
+        "attention": [
+          {
+            "key": "pi:01a1fe1e-f7e7-72e2-a1e2-e3b63eeea2bd",
+            "project": "new-bot",
+            "group": "New bot",
+            "title": "Took over case-copilots",
+            "engine": "pi",
+            "why": "3. **Wider worktree sprawl:** I can produce a cleanup candidate list (old detached/tmp/merged worktrees) for your approval; I won\u2019t remove any without explicit",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795264998.2586315,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:23a717e0-c072-48af-afa7-67c6737c70c6",
+            "project": "Standup OS",
+            "group": "",
+            "title": "Super-co-pilot",
+            "engine": "claude",
+            "why": "The boss was re-prompted at 14:07, and the owners are live and resting, with no new entries since about 13:17. They are working on slower items or waiting on th",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795179013.16,
+            "label": "needs-you"
+          },
+          {
+            "key": "pi:01a1f8aa-ce44-7625-bc0c-e68546e838fa",
+            "project": "new-bot",
+            "group": "New bot",
+            "title": "Home",
+            "engine": "pi",
+            "why": "- Recent boss activity is recorded in `docs/gtm/google-ads/reports/BOSS_REPORT_FOR_COPILOT.md` / `BOSS_RUNLOG.md` (latest visible tick in report: **2026-11-20 0",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795173422.2817245,
+            "label": "needs-you"
+          },
+          {
+            "key": "claude:3b80b8d8-5276-45a6-b417-64ef34dc5995",
+            "project": "nadlan",
+            "group": "",
+            "title": "Revive AI-ingestion app",
+            "engine": "claude",
+            "why": "You still have the sign-in click and the room question waiting for you in the viewer pane.",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795146130.47,
+            "label": "needs-you"
+          }
+        ],
+        "working": [
+          {
+            "key": "vm251:251:agents:1934083",
+            "project": "Server .251",
+            "group": "",
+            "title": "agents: /home/claude-agent/.local/bin/devin acp",
+            "engine": "vm251",
+            "why": "quiet for 6 min",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795333681.0
+          },
+          {
+            "key": "vm251:251:ops:235",
+            "project": "Server .251",
+            "group": "",
+            "title": "ops: /usr/bin/python3 /home/claude-agent/agent-dashboard/server.p",
+            "engine": "vm251",
+            "why": "quiet for 6 min",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795333681.0
+          },
+          {
+            "key": "vm251:251:paperclip:241",
+            "project": "Server .251",
+            "group": "",
+            "title": "paperclip: /usr/local/bin/node /home/claude-agent/.paperclip/cli/curren",
+            "engine": "vm251",
+            "why": "quiet for 6 min",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795333681.0
+          },
+          {
+            "key": "batch:c3217b74db3a",
+            "project": "Nurse Job Interview",
+            "group": "main",
+            "title": "<session_context> This is the Gemini CLI. We are setting up the context for our chat. Today's date is Saturday, November 21, 2026 (formatted\u2026",
+            "engine": "gemini",
+            "why": "quiet for 20 h",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795259828.139
+          }
+        ]
+      },
+      "private-clinic": {
+        "counts": {
+          "stale": 1,
+          "needs-you": 1
+        },
+        "attention": [
+          {
+            "key": "claude:e04a9839-cc14-4838-a3a0-8c502b218762",
+            "project": "private_clinic",
+            "group": "",
+            "title": "Summarize Medical Career Timeline",
+            "engine": "claude",
+            "why": "Which Aptura values for start date, hours per week, and work authorization?",
+            "note": "",
+            "marked_by_you": false,
+            "mtime": 1795180523.35,
+            "label": "needs-you"
+          }
+        ],
+        "working": []
+      },
+      "vera": {
+        "counts": {
+          "idle": 8
+        },
+        "attention": [],
+        "working": []
+      },
+      "road-trip": {
+        "counts": {
+          "idle": 9,
+          "done": 1,
+          "stale": 1
+        },
+        "attention": [],
+        "working": []
+      },
+      "airlinebridge": {
+        "counts": {
+          "idle": 1
+        },
+        "attention": [],
+        "working": []
+      },
+      "run-residency": {
+        "counts": {
+          "done": 1,
+          "idle": 10
+        },
+        "attention": [],
+        "working": []
+      }
+    }
+  },
+  "github": {
+    "fetched": 1795333878.2273679,
+    "generated_at": "2026-11-22T07:51:18.227057+00:00",
+    "lanes": {
+      "aba-cdl-launch": [
+        {
+          "repo": "drrozen-med/boardsBridge",
+          "access": true,
+          "flags": [
+            "PR #3540 CI red",
+            "PR #3487 CI red",
+            "PR #3465 CI red",
+            "PR #3413 CI red",
+            "PR #3349 CI red",
+            "49 open blocker issue(s)"
+          ],
+          "default_branch": "main",
+          "pushed_at": "2026-11-22T07:42:34Z",
+          "default_ci": "pending",
+          "open_prs": [
+            {
+              "number": 3540,
+              "title": "test(api-contracts): pin the deliberate planner rate limiters (#3537 follow-up)",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 0,
+              "ci": "red"
+            },
+            {
+              "number": 3539,
+              "title": "Weekly authoring SSOT v3 + W9 lane lock core (#3528)",
+              "author": "drrozen-med",
+              "draft": true,
+              "idle_days": 0,
+              "ci": "red"
+            },
+            {
+              "number": 3531,
+              "title": "feat(claim-warehouse): guarded unpark + judge-job reset API (#3528 W5)",
+              "author": "drrozen-med",
+              "draft": true,
+              "idle_days": 0,
+              "ci": "green"
+            },
+            {
+              "number": 3487,
+              "title": "KCC debt finish run: cancelled judge-job state, model screen, GLM flash proposer route, fast job pick",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 0,
+              "ci": "red"
+            },
+            {
+              "number": 3465,
+              "title": "S4: warm every authored trainer line in the live /api/tts cache (#3442)",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 0,
+              "ci": "red"
+            },
+            {
+              "number": 3413,
+              "title": "classify-rescue: fix review findings 1 and 2 on #3392",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 1,
+              "ci": "red"
+            },
+            {
+              "number": 3349,
+              "title": "Repair probe-to-claim mismatches in two live ABA cases",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 0,
+              "ci": "red"
+            }
+          ],
+          "blockers": [
+            {
+              "number": 3439,
+              "title": "S1: Clinical gate: version, permission and sign-off of every line (Dr O'Connor)",
+              "label": "release-blocker"
+            },
+            {
+              "number": 3361,
+              "title": "drill-move test is red on main and hides behind vitest bail:1 \u2014 blocks #3349's CI",
+              "label": "release-blocker"
+            },
+            {
+              "number": 226,
+              "title": "[ABA UX 09B] Lock live coaching content in strict exam mode",
+              "label": "release-blocker"
+            },
+            {
+              "number": 206,
+              "title": "[ABA progress] Topic Browser UI and projection presentation",
+              "label": "release-blocker"
+            },
+            {
+              "number": 205,
+              "title": "[ABA APPLIED 06D] Account data lifecycle, isolation, export, and deletion",
+              "label": "release-blocker"
+            },
+            {
+              "number": 112,
+              "title": "P1: Release hygiene, secrets, and production controls",
+              "label": "release-blocker"
+            },
+            {
+              "number": 102,
+              "title": "P0: Session creation API contract",
+              "label": "release-blocker"
+            },
+            {
+              "number": 2406,
+              "title": "[PD Dashboard] program_director capability + audit-log emit on cohort view (HIPAA/FERPA)",
+              "label": "security"
+            },
+            {
+              "number": 1328,
+              "title": "GHI-DODO-03 \u2014 Dodo webhook handler with signature verification and idempotency",
+              "label": "security"
+            },
+            {
+              "number": 794,
+              "title": "[P0][GHI] COM-01: Harden ABA entitlement and prove founder-grant access",
+              "label": "security"
+            },
+            {
+              "number": 205,
+              "title": "[ABA APPLIED 06D] Account data lifecycle, isolation, export, and deletion",
+              "label": "security"
+            },
+            {
+              "number": 112,
+              "title": "P1: Release hygiene, secrets, and production controls",
+              "label": "security"
+            },
+            {
+              "number": 111,
+              "title": "P1: Payment attribution and Paddle webhook trust",
+              "label": "security"
+            },
+            {
+              "number": 110,
+              "title": "P1: Supabase migration, types, and RLS hygiene",
+              "label": "security"
+            },
+            {
+              "number": 2412,
+              "title": "[Q1.3] Refactor aba-published-session.server.ts (1763 \u2192 \u2264300 each, the #1775 incident file)",
+              "label": "P0"
+            },
+            {
+              "number": 2400,
+              "title": "[prod-verify-2398] `?fresh=1` query param is silently ignored by saved-state detection on trial URLs",
+              "label": "P0"
+            },
+            {
+              "number": 1609,
+              "title": "GHI-ABA-TURN-RUNTIME-ARCH-01: one ordered per-turn lifecycle and privacy-safe event timeline",
+              "label": "P0"
+            },
+            {
+              "number": 1429,
+              "title": "[P0][architecture] Server-owned deadline resolution (#1420)",
+              "label": "P0"
+            },
+            {
+              "number": 1427,
+              "title": "[P0][architecture] Break AbaPublishedSessionExperience into focused modules",
+              "label": "P0"
+            },
+            {
+              "number": 1426,
+              "title": "[P0][architecture] Rewrite useAbaDiagnosticProtocol hook as thin adapter",
+              "label": "P0"
+            },
+            {
+              "number": 1425,
+              "title": "[P0][architecture] Rewrite live-turn-protocol reducer against SSOT contracts",
+              "label": "P0"
+            },
+            {
+              "number": 1420,
+              "title": "P0: atomically resolve final answer at diagnostic deadline and on mobile resume",
+              "label": "P0"
+            },
+            {
+              "number": 794,
+              "title": "[P0][GHI] COM-01: Harden ABA entitlement and prove founder-grant access",
+              "label": "P0"
+            },
+            {
+              "number": 421,
+              "title": "[P0][Proficiency register 5/5] Full vertical verification and production proof",
+              "label": "P0"
+            },
+            {
+              "number": 420,
+              "title": "[P0][Proficiency register 2/5] Pure deterministic session evidence compiler",
+              "label": "P0"
+            },
+            {
+              "number": 419,
+              "title": "[P0][Proficiency register 1/5] Crash-safe per-turn assessment checkpoints",
+              "label": "P0"
+            },
+            {
+              "number": 418,
+              "title": "[P0][Proficiency register 3/5] Atomic session finalization and existing-outbox publication",
+              "label": "P0"
+            },
+            {
+              "number": 415,
+              "title": "[META][P0] Live oral answer evidence \u2192 durable proficiency register",
+              "label": "P0"
+            },
+            {
+              "number": 312,
+              "title": "Publish ABA public legal pages and product disclosures",
+              "label": "P0"
+            },
+            {
+              "number": 226,
+              "title": "[ABA UX 09B] Lock live coaching content in strict exam mode",
+              "label": "P0"
+            },
+            {
+              "number": 225,
+              "title": "[ABA UX 09A] Add SOE reading beat and candidate scratchpad",
+              "label": "P0"
+            },
+            {
+              "number": 224,
+              "title": "[ABA UX 09] Desktop SOE workspace and exam-compliant horizontal layout",
+              "label": "P0"
+            },
+            {
+              "number": 205,
+              "title": "[ABA APPLIED 06D] Account data lifecycle, isolation, export, and deletion",
+              "label": "P0"
+            },
+            {
+              "number": 201,
+              "title": "[Exam ecosystem] Build the importable typed topic-progress and device-store primitive",
+              "label": "P0"
+            },
+            {
+              "number": 199,
+              "title": "[ABA OSCE 05C] Build technical adapters, licensed media, and QA",
+              "label": "P0"
+            },
+            {
+              "number": 196,
+              "title": "[ABA OSCE 05B] Build communication stations and clinical QA",
+              "label": "P0"
+            },
+            {
+              "number": 195,
+              "title": "[ABA SOE 03B] Build blueprint corpus and anesthesiology QA gate",
+              "label": "P0"
+            },
+            {
+              "number": 194,
+              "title": "[ABA 01B] Build deterministic APPLIED orchestration kernel and legacy adapter",
+              "label": "P0"
+            },
+            {
+              "number": 191,
+              "title": "[ABA SOE 02] Build individual practice and the full 100-minute SOE runner",
+              "label": "P0"
+            },
+            {
+              "number": 188,
+              "title": "[ABA OSCE 04] Build individual practice and current seven-station circuit",
+              "label": "P0"
+            },
+            {
+              "number": 187,
+              "title": "[ABA 01A] Define versioned SOE/OSCE format, evidence, and source contracts",
+              "label": "P0"
+            },
+            {
+              "number": 186,
+              "title": "[ABA OSCE 05A] Define station schemas and interaction-adapter lifecycle",
+              "label": "P0"
+            },
+            {
+              "number": 185,
+              "title": "[ABA 07] Certify scheduled-format SOE/OSCE practice in production",
+              "label": "P0"
+            },
+            {
+              "number": 184,
+              "title": "[ABA] Full scheduled-format SOE and OSCE component practice",
+              "label": "P0"
+            },
+            {
+              "number": 114,
+              "title": "P0: Pack phases and roadmap are not OBGYN-hardcoded",
+              "label": "P0"
+            },
+            {
+              "number": 103,
+              "title": "P0: Persisted session drives runtime",
+              "label": "P0"
+            },
+            {
+              "number": 102,
+              "title": "P0: Session creation API contract",
+              "label": "P0"
+            },
+            {
+              "number": 81,
+              "title": "P1: useLiveExaminer dedup key falls back to string \"obgyn\" when packId is undefined",
+              "label": "P0"
+            },
+            {
+              "number": 80,
+              "title": "P1: non-OBGYN sessions show OBGYN Hebrew scaffold questions before AI overrides",
+              "label": "P0"
+            }
+          ]
+        },
+        {
+          "repo": "drrozen-med/cdl-bridge",
+          "access": true,
+          "flags": [],
+          "default_branch": "main",
+          "pushed_at": "2026-11-22T06:24:42Z",
+          "default_ci": "green",
+          "open_prs": [],
+          "blockers": []
+        }
+      ],
+      "airlinebridge": [
+        {
+          "repo": "drrozen-med/airline",
+          "access": true,
+          "flags": [],
+          "default_branch": "main",
+          "pushed_at": "2026-11-19T08:14:33Z",
+          "default_ci": "green",
+          "open_prs": [],
+          "blockers": []
+        }
+      ],
+      "shlav-bet": [
+        {
+          "repo": "drrozen-med/shlav-bet-family",
+          "access": true,
+          "flags": [],
+          "default_branch": "main",
+          "pushed_at": "2026-11-18T04:22:44Z",
+          "default_ci": "green",
+          "open_prs": [],
+          "blockers": []
+        }
+      ],
+      "run-residency": [
+        {
+          "repo": "drrozen-med/run-residency",
+          "access": true,
+          "flags": [
+            "PR #263 CI red"
+          ],
+          "default_branch": "main",
+          "pushed_at": "2026-11-22T06:22:48Z",
+          "default_ci": "pending",
+          "open_prs": [
+            {
+              "number": 329,
+              "title": "docs(faculty-chain): I22 lane hygiene (token budget = safety) + D23 env-plumbing drift row",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 0,
+              "ci": "pending"
+            },
+            {
+              "number": 313,
+              "title": "feat(faculty): interactive signed state tree in the case-audit Flow view (BB#3528 W7)",
+              "author": "drrozen-med",
+              "draft": true,
+              "idle_days": 0,
+              "ci": "red"
+            },
+            {
+              "number": 263,
+              "title": "fix(institutional-api): 14 weekly routes 404 on the deployed API (stale manifest) + weekly-launch return origin",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 2,
+              "ci": "red"
+            }
+          ],
+          "blockers": []
+        }
+      ],
+      "gtm-crm": [
+        {
+          "repo": "drrozen-med/shared-marketing",
+          "access": true,
+          "flags": [
+            "PR #1054 CI red",
+            "8 open blocker issue(s)"
+          ],
+          "default_branch": "main",
+          "pushed_at": "2026-11-21T02:19:40Z",
+          "default_ci": "pending",
+          "open_prs": [
+            {
+              "number": 1073,
+              "title": "nch: correct ABA anon-trial dependency (401 not reproducible)",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 5,
+              "ci": "none"
+            },
+            {
+              "number": 1072,
+              "title": "nch: track ABA anonymous-entry blockers as hub paid-plan dependency",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 5,
+              "ci": "none"
+            },
+            {
+              "number": 1071,
+              "title": "nch: canonical hub source + hub_utm stash proof in STATUS",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 5,
+              "ci": "none"
+            },
+            {
+              "number": 1054,
+              "title": "feat(crm): meetings and program on the ICISA congress page",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 4,
+              "ci": "red"
+            },
+            {
+              "number": 1047,
+              "title": "ci: core CRM job scales the probe latency budget too (#1046)",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 6,
+              "ci": "green"
+            }
+          ],
+          "blockers": [
+            {
+              "number": 687,
+              "title": "Research desk: partner agents queue research that runs on our free agents (.251)",
+              "label": "security"
+            },
+            {
+              "number": 230,
+              "title": "[KABAR] Re-architect intelligence operations around the 6,000+ resident CRM and Reddit sensing",
+              "label": "security"
+            },
+            {
+              "number": 226,
+              "title": "[crm-ai][operations] Gate release on golden journeys, canary rollout, rollback, and runbooks",
+              "label": "security"
+            },
+            {
+              "number": 225,
+              "title": "[crm-ai][operations] Complete threat model, privacy controls, and agent abuse suite",
+              "label": "security"
+            },
+            {
+              "number": 219,
+              "title": "[crm-ai][heartbeat] Implement initiative policy engine and proactivity levels 0\u20134",
+              "label": "security"
+            },
+            {
+              "number": 214,
+              "title": "[crm-ai][agents] Implement Outreach Composer, Meeting Prep, and Compliance agents",
+              "label": "security"
+            },
+            {
+              "number": 209,
+              "title": "[crm-ai][memory] Add recall trust boundary, lifecycle controls, and memory operator UI",
+              "label": "security"
+            },
+            {
+              "number": 194,
+              "title": "[crm-ai][operations] EPIC: observability, security, replay, and safe rollout",
+              "label": "security"
+            }
+          ]
+        },
+        {
+          "repo": "drrozen-med/sleepySounds_love",
+          "access": true,
+          "flags": [
+            "20 open blocker issue(s)"
+          ],
+          "default_branch": "main",
+          "pushed_at": "2026-11-21T10:31:10Z",
+          "default_ci": "green",
+          "open_prs": [
+            {
+              "number": 821,
+              "title": "fix(#729): crib display follows the device lifecycle state, screen off while monitoring",
+              "author": "drrozen-med",
+              "draft": true,
+              "idle_days": 0,
+              "ci": "green"
+            }
+          ],
+          "blockers": [
+            {
+              "number": 780,
+              "title": "Launch: parent app on the App Store and Google Play (epic)",
+              "label": "P0"
+            },
+            {
+              "number": 747,
+              "title": "CI: build both parent native shells on every pull request",
+              "label": "P0"
+            },
+            {
+              "number": 746,
+              "title": "Parent native: both parent apps sign and version the same way on every build",
+              "label": "P0"
+            },
+            {
+              "number": 745,
+              "title": "Parent native: the bundled app build cannot silently ship broken or damage the web app",
+              "label": "P0"
+            },
+            {
+              "number": 744,
+              "title": "Parent native: the setup QR codes point at the real server, not at the app's own address",
+              "label": "P0"
+            },
+            {
+              "number": 743,
+              "title": "Parent native: sign-in finishes inside the app",
+              "label": "P0"
+            },
+            {
+              "number": 742,
+              "title": "Parent native: an alert tap or a Sleepy Sounds link opens the right screen in the app",
+              "label": "P0"
+            },
+            {
+              "number": 721,
+              "title": "Backend: Pairing projection outbox \u2014 background drain + receipt retention",
+              "label": "P0"
+            },
+            {
+              "number": 720,
+              "title": "Backend: Morning recap reads Neon canonical events and fixes UTC night bucketing",
+              "label": "P0"
+            },
+            {
+              "number": 718,
+              "title": "Parent native: the shipped app keeps no cloud backup and has no debuggable web view",
+              "label": "P0"
+            },
+            {
+              "number": 712,
+              "title": "Backend: a parent's request to erase their child's sleep data actually deletes every row",
+              "label": "P0"
+            },
+            {
+              "number": 702,
+              "title": "Parent web: persistent, acknowledgeable monitor alert; 'Waking up' requires a real pose",
+              "label": "P0"
+            },
+            {
+              "number": 698,
+              "title": "Cross-platform: parent is alerted whenever the monitor stops watching (epic)",
+              "label": "P0"
+            },
+            {
+              "number": 696,
+              "title": "Parent native: register for real push on iPhone and Android; alert tap opens the monitor",
+              "label": "P0"
+            },
+            {
+              "number": 694,
+              "title": "Cross-platform: night alerts reach a locked phone (epic)",
+              "label": "P0"
+            },
+            {
+              "number": 512,
+              "title": "Release: the exact signed Android build lands on the Pixel 7 without touching what is already there",
+              "label": "P0"
+            },
+            {
+              "number": 511,
+              "title": "Backend: the live overnight audit tells the truth about whether sleep data actually reached Neon",
+              "label": "P0"
+            },
+            {
+              "number": 510,
+              "title": "Android crib: the Pixel 7 stays locked, powered and producing data for the whole night",
+              "label": "P0"
+            },
+            {
+              "number": 343,
+              "title": "iOS crib: pair, poll commands and ingest through the canonical Hostinger/Neon contract",
+              "label": "P0"
+            },
+            {
+              "number": 264,
+              "title": "iOS crib: production parent auto-live and readiness proof",
+              "label": "P0"
+            }
+          ]
+        }
+      ],
+      "platform-cost": [
+        {
+          "repo": "drrozen-med/standup-os-infra",
+          "access": true,
+          "flags": [
+            "PR #104 idle 13d"
+          ],
+          "default_branch": "main",
+          "pushed_at": "2026-11-18T16:29:32Z",
+          "default_ci": "none",
+          "open_prs": [
+            {
+              "number": 104,
+              "title": "engines: swappable owner harnesses (claude / pi / opencode) \u2014 #103",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 13,
+              "ci": "none"
+            },
+            {
+              "number": 97,
+              "title": "co-pilot: drive it with Pi, and switch it from the Navigator menu",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 3,
+              "ci": "none"
+            }
+          ],
+          "blockers": []
+        },
+        {
+          "repo": "drrozen-med/standup-os-core",
+          "access": true,
+          "flags": [],
+          "default_branch": "main",
+          "pushed_at": "2026-06-26T19:10:20Z",
+          "default_ci": "none",
+          "open_prs": [],
+          "blockers": []
+        },
+        {
+          "repo": "drrozen-med/standup-os-api",
+          "access": true,
+          "flags": [
+            "unreadable: gh: Git Repository is empty. (HTTP 409)"
+          ]
+        },
+        {
+          "repo": "drrozen-med/standup-os-api-backend",
+          "access": true,
+          "flags": [],
+          "default_branch": "main",
+          "pushed_at": "2026-06-26T19:13:47Z",
+          "default_ci": "none",
+          "open_prs": [],
+          "blockers": []
+        },
+        {
+          "repo": "drrozen-med/superset-state-backups",
+          "access": true,
+          "flags": [],
+          "default_branch": "main",
+          "pushed_at": "2026-11-22T07:50:50Z",
+          "default_ci": "none",
+          "open_prs": [],
+          "blockers": []
+        }
+      ],
+      "vera": [
+        {
+          "repo": "drrozen-med/vera",
+          "access": true,
+          "flags": [],
+          "default_branch": "main",
+          "pushed_at": "2026-11-21T03:51:19Z",
+          "default_ci": "green",
+          "open_prs": [
+            {
+              "number": 603,
+              "title": "feat(tools): shared ToolShell + 8 free SEO tool pages with attribution (#586)",
+              "author": "drrozen-med",
+              "draft": true,
+              "idle_days": 1,
+              "ci": "green"
+            }
+          ],
+          "blockers": []
+        }
+      ],
+      "private-clinic": [
+        {
+          "repo": "drrozen-med/private_clinic",
+          "access": true,
+          "flags": [],
+          "default_branch": "main",
+          "pushed_at": "2026-11-22T06:25:36Z",
+          "default_ci": "none",
+          "open_prs": [],
+          "blockers": []
+        }
+      ],
+      "nursebridge": [
+        {
+          "repo": "drrozen-med/NurseBridge-prep",
+          "access": true,
+          "flags": [
+            "CI red on staging",
+            "PR #4361 idle 122d",
+            "PR #4359 idle 122d",
+            "PR #4315 idle 170d",
+            "PR #4312 idle 173d",
+            "43 open blocker issue(s)"
+          ],
+          "default_branch": "staging",
+          "pushed_at": "2026-11-15T12:15:41Z",
+          "default_ci": "red",
+          "open_prs": [
+            {
+              "number": 4361,
+              "title": "chore: harden Neon attribution and operator access",
+              "author": "drrozen-med",
+              "draft": true,
+              "idle_days": 122,
+              "ci": "none"
+            },
+            {
+              "number": 4359,
+              "title": "fix(service9): use DB-free liveness for Hostinger verification",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 122,
+              "ci": "none"
+            },
+            {
+              "number": 4315,
+              "title": "feat(service 15): add Reddit intelligence tables",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 170,
+              "ci": "none"
+            },
+            {
+              "number": 4312,
+              "title": "peer-review: implement all BUILD_EFFICIENCY_CRISIS_ASSESSMENT fixes",
+              "author": "drrozen-med",
+              "draft": false,
+              "idle_days": 173,
+              "ci": "none"
+            }
+          ],
+          "blockers": [
+            {
+              "number": 4354,
+              "title": "Cloudflare token register and CDN handoff: nursebridge-cdn-artifacts / prep-cdn",
+              "label": "security"
+            },
+            {
+              "number": 3907,
+              "title": "[Hermes] Run hermes doctor --fix and audit security configuration",
+              "label": "security"
+            },
+            {
+              "number": 3905,
+              "title": "[Hermes] Secure .env file permissions and credential management",
+              "label": "security"
+            },
+            {
+              "number": 3160,
+              "title": "[Master][Security] PII, secrets, consent, and observability hygiene room",
+              "label": "security"
+            },
+            {
+              "number": 2273,
+              "title": "security/p1: migrate admin app off NEXT_PUBLIC_AMBASSADORS_ADMIN_TOKEN to Firebase Auth + RBAC",
+              "label": "security"
+            },
+            {
+              "number": 4360,
+              "title": "URGENT: remove non-Doppler credential fallbacks from legacy NurseBot monitoring tools",
+              "label": "P0"
+            },
+            {
+              "number": 4348,
+              "title": "P0: Block Service 15 deploy/promotion when Alembic DB revision is missing from image",
+              "label": "P0"
+            },
+            {
+              "number": 3694,
+              "title": "\ud83d\udd27 FRA Admin: CRM schema unification (proxy + types + linter root cause)",
+              "label": "P0"
+            },
+            {
+              "number": 3584,
+              "title": "[p0] Evaluate and migrate D1 outside-window Messenger sends to Meta Utility Messages",
+              "label": "P0"
+            },
+            {
+              "number": 3564,
+              "title": "[p0] D1/V4 duplicate active sender cleanup and prevention",
+              "label": "P0"
+            },
+            {
+              "number": 3341,
+              "title": "[NurseBot] Build Surface Bridge + Planner Bridge with TDD, observability, and canary rollout",
+              "label": "P0"
+            },
+            {
+              "number": 3251,
+              "title": "fix(v4): block synthetic sender IDs before outbox enqueue/send",
+              "label": "P0"
+            },
+            {
+              "number": 3249,
+              "title": "fix(v4): make post-completion fallback one-shot",
+              "label": "P0"
+            },
+            {
+              "number": 3028,
+              "title": "[V4 BLOCKER] EC-025: Concurrent identity bridge write \u2014 PSID mapped to two firebase_uids",
+              "label": "P0"
+            },
+            {
+              "number": 3027,
+              "title": "[V4 BLOCKER] EC-024: Apology messages sent without consent (compliance + ethics)",
+              "label": "P0"
+            },
+            {
+              "number": 3026,
+              "title": "[V4 BLOCKER] EC-023: Stale wake_at timestamp from past triggers immediate snooze-fire spam",
+              "label": "P0"
+            },
+            {
+              "number": 3025,
+              "title": "[V4 BLOCKER] EC-022: Mock fb_send symbol still in image after cutover",
+              "label": "P0"
+            },
+            {
+              "number": 3024,
+              "title": "[V4 BLOCKER] EC-021: FB token revoked / rotated mid-batch",
+              "label": "P0"
+            },
+            {
+              "number": 3023,
+              "title": "[V4 BLOCKER] EC-020: V1 _award_diagnostic_credits PMI side-effect not invoked in V4",
+              "label": "P0"
+            },
+            {
+              "number": 3022,
+              "title": "[V4 BLOCKER] EC-019: RU registry file load fails at startup \u2192 all topic offers crash",
+              "label": "P0"
+            },
+            {
+              "number": 3021,
+              "title": "[V4 BLOCKER] EC-018: FB returns 200 OK but message never delivered (silent drop)",
+              "label": "P0"
+            },
+            {
+              "number": 3019,
+              "title": "[V4 BLOCKER] EC-016: Session expiry set to 30-53 DAYS instead of 30 minutes (V1 schema drift)",
+              "label": "P0"
+            },
+            {
+              "number": 3018,
+              "title": "[V4 BLOCKER] EC-015: WARMUP dead-end: free-text in WARMUP falls to silent fallback (35% drop)",
+              "label": "P0"
+            },
+            {
+              "number": 3017,
+              "title": "[V4 BLOCKER] EC-014: FSM transition + outbox enqueue split-brain on DB connection drop",
+              "label": "P0"
+            },
+            {
+              "number": 3016,
+              "title": "[V4 BLOCKER] EC-013: Two webhooks both call create_session for new PSID (duplicate sessions)",
+              "label": "P0"
+            },
+            {
+              "number": 3015,
+              "title": "[V4 BLOCKER] EC-012: Webhook signature validation bypass via empty body",
+              "label": "P0"
+            },
+            {
+              "number": 3014,
+              "title": "[V4 BLOCKER] EC-011: Old quick-reply payload tap from chat history (no payload TTL)",
+              "label": "P0"
+            },
+            {
+              "number": 3013,
+              "title": "[V4 BLOCKER] EC-010: Forget-me / DPA delete leaves orphan outbox rows referencing dead session",
+              "label": "P0"
+            },
+            {
+              "number": 3012,
+              "title": "[V4 BLOCKER] EC-009: V1/V4 column divergence \u2014 state vs session_state diverged in same row",
+              "label": "P0"
+            },
+            {
+              "number": 3011,
+              "title": "[V4 BLOCKER] EC-008: Outbox replay after disaster recovery (post-DR mass duplicate sends)",
+              "label": "P0"
+            },
+            {
+              "number": 3010,
+              "title": "[V4 BLOCKER] EC-007: 24h FB messaging window expiry mid-Phase-2 funnel",
+              "label": "P0"
+            },
+            {
+              "number": 3007,
+              "title": "[V4 BLOCKER] EC-004: Terminal state re-entry: HUMAN_HANDOFF / EXPIRED / COMPLETED have no exit transitions",
+              "label": "P0"
+            },
+            {
+              "number": 3006,
+              "title": "[V4 BLOCKER] EC-003: Renderer returns None \u21d2 silent state advance (no message sent)",
+              "label": "P0"
+            },
+            {
+              "number": 2876,
+              "title": "bug(alembic): staging multi-head migration chain blocks every CA service deploy \u2014 fbclid column",
+              "label": "P0"
+            },
+            {
+              "number": 2682,
+              "title": "test(S3): cross-cron mutex \u2014 static + pg advisory lock stops concurrent cron corruption",
+              "label": "P0"
+            },
+            {
+              "number": 2681,
+              "title": "test(S2): replay-the-incident suite \u2014 127+ audit sessions become CI regression tests",
+              "label": "P0"
+            },
+            {
+              "number": 2679,
+              "title": "test(S1): pre-send invariant guard \u2014 runtime + test blocks Christine class",
+              "label": "P0"
+            },
+            {
+              "number": 2599,
+              "title": "fix(auditor_v2/salvage): salvage side effects not atomic/idempotent \u2014 duplicate user-facing sends possible under retry",
+              "label": "P0"
+            },
+            {
+              "number": 2455,
+              "title": "CFO Bookkeeping: 2024 expense sorting \u2014 status, coverage, remaining work",
+              "label": "P0"
+            },
+            {
+              "number": 2454,
+              "title": "CFO Income Invoice Cleanup + Tax Report Generation",
+              "label": "P0"
+            },
+            {
+              "number": 2432,
+              "title": "[fb-ads-manager P0] Pin facebook-business SDK + bump CAPI to Graph v23 + spend_cap unit normalization",
+              "label": "P0"
+            },
+            {
+              "number": 2431,
+              "title": "[fb-ads-manager P0] Worktree changes not merged to main + 3 runtime bugs (adsets/ads listing broken)",
+              "label": "P0"
+            },
+            {
+              "number": 2296,
+              "title": "REGRESSION p0: question depth metric crashed to 1.0 MCQs/session (target 10.0)",
+              "label": "P0"
+            }
+          ]
+        }
+      ],
+      "road-trip": [
+        {
+          "repo": "drrozen-med/road-trip-companion",
+          "access": true,
+          "flags": [
+            "1 open blocker issue(s)"
+          ],
+          "default_branch": "main",
+          "pushed_at": "2026-11-22T07:04:19Z",
+          "default_ci": "pending",
+          "open_prs": [],
+          "blockers": [
+            {
+              "number": 99,
+              "title": "RT-058: Environments \u2014 Neon branches, staging and secrets",
+              "label": "P0"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "github_state": {
+    "ci_red_since": {
+      "drrozen-med/NurseBridge-prep": "2026-11-06"
+    },
+    "snapshots": {
+      "2026-11-15": {
+        "drrozen-med/boardsBridge": {
+          "flags": [
+            "CI red on main",
+            "PR #3317 CI red",
+            "47 open blocker issue(s)"
+          ],
+          "blockers": [
+            226,
+            206,
+            205,
+            112,
+            102,
+            2406,
+            1328,
+            794,
+            205,
+            112,
+            111,
+            110,
+            2412,
+            2400,
+            1609,
+            1429,
+            1427,
+            1426,
+            1425,
+            1420,
+            794,
+            421,
+            420,
+            419,
+            418,
+            415,
+            312,
+            226,
+            225,
+            224,
+            205,
+            201,
+            199,
+            196,
+            195,
+            194,
+            191,
+            188,
+            187,
+            186,
+            185,
+            184,
+            114,
+            103,
+            102,
+            81,
+            80
+          ],
+          "default_ci": "red"
+        },
+        "drrozen-med/cdl-bridge": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "green"
+        },
+        "drrozen-med/airline": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "green"
+        },
+        "drrozen-med/shlav-bet-family": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "green"
+        },
+        "drrozen-med/run-residency": {
+          "flags": [
+            "PR #232 CI red",
+            "PR #231 CI red",
+            "PR #229 CI red",
+            "PR #228 CI red"
+          ],
+          "blockers": [],
+          "default_ci": "pending"
+        },
+        "drrozen-med/shared-marketing": {
+          "flags": [
+            "8 open blocker issue(s)"
+          ],
+          "blockers": [
+            687,
+            230,
+            226,
+            225,
+            219,
+            214,
+            209,
+            194
+          ],
+          "default_ci": "green"
+        },
+        "drrozen-med/sleepySounds_love": {
+          "flags": [
+            "CI red on main",
+            "PR #821 CI red",
+            "20 open blocker issue(s)"
+          ],
+          "blockers": [
+            780,
+            747,
+            746,
+            745,
+            744,
+            743,
+            742,
+            721,
+            720,
+            718,
+            712,
+            702,
+            698,
+            696,
+            694,
+            512,
+            511,
+            510,
+            343,
+            264
+          ],
+          "default_ci": "red"
+        },
+        "drrozen-med/standup-os-infra": {
+          "flags": [
+            "PR #97 idle 9d"
+          ],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/standup-os-core": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/standup-os-api": {
+          "flags": [
+            "unreadable: gh: Git Repository is empty. (HTTP 409)"
+          ],
+          "blockers": [],
+          "default_ci": null
+        },
+        "drrozen-med/standup-os-api-backend": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/superset-state-backups": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/vera": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "green"
+        },
+        "drrozen-med/private_clinic": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/NurseBridge-prep": {
+          "flags": [
+            "CI red on staging",
+            "PR #4361 idle 115d",
+            "PR #4359 idle 115d",
+            "PR #4315 idle 163d",
+            "PR #4312 idle 166d",
+            "43 open blocker issue(s)"
+          ],
+          "blockers": [
+            4354,
+            3907,
+            3905,
+            3160,
+            2273,
+            4360,
+            4348,
+            3694,
+            3584,
+            3564,
+            3341,
+            3251,
+            3249,
+            3028,
+            3027,
+            3026,
+            3025,
+            3024,
+            3023,
+            3022,
+            3021,
+            3019,
+            3018,
+            3017,
+            3016,
+            3015,
+            3014,
+            3013,
+            3012,
+            3011,
+            3010,
+            3007,
+            3006,
+            2876,
+            2682,
+            2681,
+            2679,
+            2599,
+            2455,
+            2454,
+            2432,
+            2431,
+            2296
+          ],
+          "default_ci": "red"
+        },
+        "drrozen-med/road-trip-companion": {
+          "flags": [
+            "1 open blocker issue(s)"
+          ],
+          "blockers": [
+            99
+          ],
+          "default_ci": "green"
+        }
+      },
+      "2026-11-21": {
+        "drrozen-med/boardsBridge": {
+          "flags": [
+            "CI red on main",
+            "PR #3487 CI red",
+            "PR #3465 CI red",
+            "PR #3413 CI red",
+            "PR #3349 CI red",
+            "49 open blocker issue(s)"
+          ],
+          "blockers": [
+            3439,
+            3361,
+            226,
+            206,
+            205,
+            112,
+            102,
+            2406,
+            1328,
+            794,
+            205,
+            112,
+            111,
+            110,
+            2412,
+            2400,
+            1609,
+            1429,
+            1427,
+            1426,
+            1425,
+            1420,
+            794,
+            421,
+            420,
+            419,
+            418,
+            415,
+            312,
+            226,
+            225,
+            224,
+            205,
+            201,
+            199,
+            196,
+            195,
+            194,
+            191,
+            188,
+            187,
+            186,
+            185,
+            184,
+            114,
+            103,
+            102,
+            81,
+            80
+          ],
+          "default_ci": "red"
+        },
+        "drrozen-med/cdl-bridge": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "green"
+        },
+        "drrozen-med/airline": {
+          "flags": [
+            "CI red on main"
+          ],
+          "blockers": [],
+          "default_ci": "red"
+        },
+        "drrozen-med/shlav-bet-family": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "green"
+        },
+        "drrozen-med/run-residency": {
+          "flags": [
+            "PR #290 CI red",
+            "PR #263 CI red"
+          ],
+          "blockers": [],
+          "default_ci": "pending"
+        },
+        "drrozen-med/shared-marketing": {
+          "flags": [
+            "PR #1054 CI red",
+            "8 open blocker issue(s)"
+          ],
+          "blockers": [
+            687,
+            230,
+            226,
+            225,
+            219,
+            214,
+            209,
+            194
+          ],
+          "default_ci": "green"
+        },
+        "drrozen-med/sleepySounds_love": {
+          "flags": [
+            "PR #924 CI red",
+            "20 open blocker issue(s)"
+          ],
+          "blockers": [
+            780,
+            747,
+            746,
+            745,
+            744,
+            743,
+            742,
+            721,
+            720,
+            718,
+            712,
+            702,
+            698,
+            696,
+            694,
+            512,
+            511,
+            510,
+            343,
+            264
+          ],
+          "default_ci": "green"
+        },
+        "drrozen-med/standup-os-infra": {
+          "flags": [
+            "PR #104 idle 12d"
+          ],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/standup-os-core": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/standup-os-api": {
+          "flags": [
+            "unreadable: gh: Git Repository is empty. (HTTP 409)"
+          ],
+          "blockers": [],
+          "default_ci": null
+        },
+        "drrozen-med/standup-os-api-backend": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/superset-state-backups": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/vera": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "green"
+        },
+        "drrozen-med/private_clinic": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/NurseBridge-prep": {
+          "flags": [
+            "CI red on staging",
+            "PR #4361 idle 120d",
+            "PR #4359 idle 120d",
+            "PR #4315 idle 168d",
+            "PR #4312 idle 172d",
+            "43 open blocker issue(s)"
+          ],
+          "blockers": [
+            4354,
+            3907,
+            3905,
+            3160,
+            2273,
+            4360,
+            4348,
+            3694,
+            3584,
+            3564,
+            3341,
+            3251,
+            3249,
+            3028,
+            3027,
+            3026,
+            3025,
+            3024,
+            3023,
+            3022,
+            3021,
+            3019,
+            3018,
+            3017,
+            3016,
+            3015,
+            3014,
+            3013,
+            3012,
+            3011,
+            3010,
+            3007,
+            3006,
+            2876,
+            2682,
+            2681,
+            2679,
+            2599,
+            2455,
+            2454,
+            2432,
+            2431,
+            2296
+          ],
+          "default_ci": "red"
+        },
+        "drrozen-med/road-trip-companion": {
+          "flags": [
+            "1 open blocker issue(s)"
+          ],
+          "blockers": [
+            99
+          ],
+          "default_ci": "green"
+        }
+      },
+      "2026-11-22": {
+        "drrozen-med/boardsBridge": {
+          "flags": [
+            "PR #3540 CI red",
+            "PR #3487 CI red",
+            "PR #3465 CI red",
+            "PR #3413 CI red",
+            "PR #3349 CI red",
+            "49 open blocker issue(s)"
+          ],
+          "blockers": [
+            3439,
+            3361,
+            226,
+            206,
+            205,
+            112,
+            102,
+            2406,
+            1328,
+            794,
+            205,
+            112,
+            111,
+            110,
+            2412,
+            2400,
+            1609,
+            1429,
+            1427,
+            1426,
+            1425,
+            1420,
+            794,
+            421,
+            420,
+            419,
+            418,
+            415,
+            312,
+            226,
+            225,
+            224,
+            205,
+            201,
+            199,
+            196,
+            195,
+            194,
+            191,
+            188,
+            187,
+            186,
+            185,
+            184,
+            114,
+            103,
+            102,
+            81,
+            80
+          ],
+          "default_ci": "pending"
+        },
+        "drrozen-med/cdl-bridge": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "green"
+        },
+        "drrozen-med/airline": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "green"
+        },
+        "drrozen-med/shlav-bet-family": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "green"
+        },
+        "drrozen-med/run-residency": {
+          "flags": [
+            "PR #263 CI red"
+          ],
+          "blockers": [],
+          "default_ci": "pending"
+        },
+        "drrozen-med/shared-marketing": {
+          "flags": [
+            "PR #1054 CI red",
+            "8 open blocker issue(s)"
+          ],
+          "blockers": [
+            687,
+            230,
+            226,
+            225,
+            219,
+            214,
+            209,
+            194
+          ],
+          "default_ci": "pending"
+        },
+        "drrozen-med/sleepySounds_love": {
+          "flags": [
+            "20 open blocker issue(s)"
+          ],
+          "blockers": [
+            780,
+            747,
+            746,
+            745,
+            744,
+            743,
+            742,
+            721,
+            720,
+            718,
+            712,
+            702,
+            698,
+            696,
+            694,
+            512,
+            511,
+            510,
+            343,
+            264
+          ],
+          "default_ci": "green"
+        },
+        "drrozen-med/standup-os-infra": {
+          "flags": [
+            "PR #104 idle 13d"
+          ],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/standup-os-core": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/standup-os-api": {
+          "flags": [
+            "unreadable: gh: Git Repository is empty. (HTTP 409)"
+          ],
+          "blockers": [],
+          "default_ci": null
+        },
+        "drrozen-med/standup-os-api-backend": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/superset-state-backups": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/vera": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "green"
+        },
+        "drrozen-med/private_clinic": {
+          "flags": [],
+          "blockers": [],
+          "default_ci": "none"
+        },
+        "drrozen-med/NurseBridge-prep": {
+          "flags": [
+            "CI red on staging",
+            "PR #4361 idle 122d",
+            "PR #4359 idle 122d",
+            "PR #4315 idle 170d",
+            "PR #4312 idle 173d",
+            "43 open blocker issue(s)"
+          ],
+          "blockers": [
+            4354,
+            3907,
+            3905,
+            3160,
+            2273,
+            4360,
+            4348,
+            3694,
+            3584,
+            3564,
+            3341,
+            3251,
+            3249,
+            3028,
+            3027,
+            3026,
+            3025,
+            3024,
+            3023,
+            3022,
+            3021,
+            3019,
+            3018,
+            3017,
+            3016,
+            3015,
+            3014,
+            3013,
+            3012,
+            3011,
+            3010,
+            3007,
+            3006,
+            2876,
+            2682,
+            2681,
+            2679,
+            2599,
+            2455,
+            2454,
+            2432,
+            2431,
+            2296
+          ],
+          "default_ci": "red"
+        },
+        "drrozen-med/road-trip-companion": {
+          "flags": [
+            "1 open blocker issue(s)"
+          ],
+          "blockers": [
+            99
+          ],
+          "default_ci": "pending"
+        }
+      }
+    },
+    "updated_at": "2026-11-22T07:51:18.227057+00:00",
+    "previous": {
+      "drrozen-med/boardsBridge": [
+        "PR #3540 CI red",
+        "PR #3487 CI red",
+        "PR #3465 CI red",
+        "PR #3413 CI red",
+        "PR #3349 CI red",
+        "49 open blocker issue(s)"
+      ],
+      "drrozen-med/cdl-bridge": [],
+      "drrozen-med/airline": [],
+      "drrozen-med/shlav-bet-family": [],
+      "drrozen-med/run-residency": [
+        "PR #263 CI red"
+      ],
+      "drrozen-med/shared-marketing": [
+        "PR #1054 CI red",
+        "8 open blocker issue(s)"
+      ],
+      "drrozen-med/sleepySounds_love": [
+        "20 open blocker issue(s)"
+      ],
+      "drrozen-med/standup-os-infra": [
+        "PR #104 idle 13d"
+      ],
+      "drrozen-med/standup-os-core": [],
+      "drrozen-med/standup-os-api": [
+        "unreadable: gh: Git Repository is empty. (HTTP 409)"
+      ],
+      "drrozen-med/standup-os-api-backend": [],
+      "drrozen-med/superset-state-backups": [],
+      "drrozen-med/vera": [],
+      "drrozen-med/private_clinic": [],
+      "drrozen-med/NurseBridge-prep": [
+        "CI red on staging",
+        "PR #4361 idle 122d",
+        "PR #4359 idle 122d",
+        "PR #4315 idle 170d",
+        "PR #4312 idle 173d",
+        "43 open blocker issue(s)"
+      ],
+      "drrozen-med/road-trip-companion": [
+        "1 open blocker issue(s)"
+      ]
+    }
+  }
+}

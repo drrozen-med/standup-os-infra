@@ -1053,7 +1053,7 @@ body.has-alert #drawer{top:var(--alert-h)}
   }
   async function openAlert(a) {
     const l = a && a.link;
-    if (!l) return;
+    if (!l) { openInbox(); return; }   // no link of its own: jump to the inbox, never a dead button
     if (l.kind === 'decision') {
       ackAlert(a.id);    // opening the decision counts as attending to it
       if (!decs.open.some(d => d.id === l.ref)) await loadDecisions();
@@ -1154,8 +1154,9 @@ body.has-alert #drawer{top:var(--alert-h)}
     more.hidden = open.length < 2;
     more.textContent = open.length > 1 ? (shown + 1) + ' of ' + open.length + ' ›' : '';
     $('#abText').title = a.title + (a.body ? '\n' + a.body : '');
-    $('#abOpen').hidden = !a.link;
-    $('#abOpen').textContent = a.link && a.link.kind === 'decision' ? 'Open decision' : a.link && a.link.kind === 'report' ? 'Open report' : 'Open';
+    $('#abOpen').hidden = false;   // every alert gets a jump button; with no link of its own it opens the inbox
+    const lk = a.link && a.link.kind;
+    $('#abOpen').textContent = lk === 'decision' ? 'Open decision' : lk === 'report' ? 'Open report' : lk === 'session' ? 'Open conversation' : lk === 'url' ? 'Open page' : 'Open inbox';
     $('#abSound').hidden = soundReady() || muted() || !(window.AudioContext || window.webkitAudioContext);
     $('#abMute').hidden = false;   // the Mac voice rings even when this page has no sound
     $('#abMute').textContent = muted() ? 'Unmute' : 'Mute 1 h';
@@ -1282,6 +1283,35 @@ body.has-alert #drawer{top:var(--alert-h)}
     + '2) Fix wrong, duplicate or missing project icons and unclear names. '
     + '3) Leave anything uncertain alone and list it. '
     + 'Report in at most 3 short bullets, with the undo command.';
+  // "Get me into context": the small model turns the transcript into PM bullets, then reads them aloud.
+  async function loadContext(key, btn) {
+    const line = $('#contextLine'); if (!line || ui.selected !== key) return;
+    line.hidden = false;
+    line.innerHTML = '<ul><li class="now">Summarizing what this agent has been doing…</li></ul>';
+    const play = document.createElement('button');
+    play.type = 'button'; play.className = 'cbtn'; play.title = 'Read aloud'; play.setAttribute('aria-label', 'Read aloud');
+    const claimed = NavChat.claimAudio(play);   // synchronous inside the click: Safari's tap-to-play
+    line.appendChild(play);
+    btn.disabled = true; const old = btn.textContent; btn.textContent = '⏳ Reading the room…';
+    let d = null;
+    try { const r = await fetch('/api/context?session=' + encodeURIComponent(key)); d = await r.json(); } catch (e) { d = { ok: false, error: String(e) }; }
+    btn.disabled = false; btn.textContent = old;
+    if (ui.selected !== key) { NavChat.stopSpeaking(); return; }
+    if (!d || !d.ok || !(d.bullets || []).length) {
+      NavChat.stopSpeaking();
+      line.innerHTML = '<ul><li class="now">' + esc((d && d.error) || 'No summary available yet.') + '</li></ul>';
+      return;
+    }
+    line.innerHTML = '<ul>' + d.bullets.map(b => `<li dir="auto">${esc(b)}</li>`).join('') + '</ul>';
+    play.innerHTML = NavChat.SPEAK;
+    const close = document.createElement('button');
+    close.type = 'button'; close.className = 'cbtn'; close.title = 'Dismiss'; close.setAttribute('aria-label', 'Dismiss');
+    close.textContent = '✕';
+    close.onclick = () => { NavChat.stopSpeaking(); line.hidden = true; line.innerHTML = ''; };
+    play.onclick = () => NavChat.playText(d.say || d.bullets.join('. '), play);
+    line.appendChild(play); line.appendChild(close);
+    NavChat.playClaimed(claimed, play, d.say || d.bullets.join('. '));
+  }
   async function loadBrief(key, force) {
     const el = $('#briefLine'); if (!el) return;
     if (!force && Date.now() - (briefAt[key] || 0) < 60000) return;
@@ -1293,8 +1323,10 @@ body.has-alert #drawer{top:var(--alert-h)}
       ? `<span class="about" dir="auto">${esc(b.about || '')}</span>${b.now ? `<span class="now" dir="auto">${esc(b.now)}</span>` : ''}`
       : '<span class="now">No summary yet.</span>';
     const isPilot = !!(tree && tree.copilot && tree.copilot.key === key);
-    cur.innerHTML = `<div class="btxt">${txt}</div><button type="button" class="bbtn" data-brief-name title="Ask the small model for a fresh summary and a better name">✨ Rename</button>`
+    cur.innerHTML = `<div class="btxt">${txt}</div><button type="button" class="bbtn" data-context title="Plain-language bullets of what this agent has been doing, read aloud">🎧 Get me into context</button><button type="button" class="bbtn" data-brief-name title="Ask the small model for a fresh summary and a better name">✨ Rename</button>`
       + (isPilot ? `<button type="button" class="bbtn" data-organize title="Ask the co-pilot to tidy the Navigator: merge duplicate projects, fix icons and names">🪄 Organize</button>` : '');
+    const ctxBtn = cur.querySelector('[data-context]');
+    if (ctxBtn) ctxBtn.onclick = () => loadContext(key, ctxBtn);
     const orgBtn = cur.querySelector('[data-organize]');
     if (orgBtn) orgBtn.onclick = () => {
       // type the prompt into the chat box and press Enter, so it goes through the normal send path
@@ -1693,6 +1725,7 @@ body.has-alert #drawer{top:var(--alert-h)}
           <a class="btn" href="${esc(s.open_url)}" target="_blank" rel="noopener">Open in CCC</a>
         </div>
         <div class="brief-line" id="briefLine" aria-live="polite"></div>
+        <div class="context-line" id="contextLine" hidden aria-live="polite"></div>
         <div class="thread" id="thread"></div>
         <div id="askCard" class="ask-card" style="display:none" aria-live="polite"></div>
         <div class="composer">

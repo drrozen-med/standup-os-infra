@@ -34,10 +34,12 @@ PROVIDERS = (
     {"name": "groq", "key": "GROQ_API_KEY", "model": os.environ.get("NAV_GROQ_MODEL", "openai/gpt-oss-20b"),
      "daily": int(os.environ.get("NAV_GROQ_DAILY", 800))},
     {"name": "gemini", "key": "GEMINI_API_KEY", "model": os.environ.get("NAV_GEMINI_MODEL", "gemini-flash-lite-latest"),
-     "daily": int(os.environ.get("NAV_GEMINI_DAILY", 400))},
+     "daily": int(os.environ.get("NAV_GEMINI_DAILY", 1200))},
 )
 MIN_GAP = 2.0          # seconds between two calls to the same provider
 COOLDOWN = 300         # seconds a failing provider is skipped
+MAX_429_WAIT = 10      # a Retry-After longer than this benches the provider instead of blocking the caller
+DAILY_WAIT = 3600      # a tokens-per-day limit will not clear in seconds: bench for an hour, not Retry-After's optimistic minute
 
 REDACTION = "[REDACTED]"
 SECRET_PATTERNS = (
@@ -188,8 +190,7 @@ def complete(prompt, system="You are concise.", max_tokens=200, as_json=False):
         try:
             reply = (CALLERS[name](p["model"], key, system, prompt, max_tokens, as_json) or "").strip()
         except urllib.error.HTTPError as exc:
-            retry = exc.headers.get("retry-after") if exc.headers else None
-            _down_until[name] = time.time() + (float(retry) if retry and retry.isdigit() else COOLDOWN)
+            _down_until[name] = time.time() + _retry_wait(exc)
             _count(name, False)
             continue
         except Exception:
@@ -200,6 +201,30 @@ def complete(prompt, system="You are concise.", max_tokens=200, as_json=False):
         if reply:
             return name, reply
     return None
+
+
+def _retry_wait(exc):
+    """How long to bench a provider after an HTTP error.
+
+    A 429 means the NEXT provider should answer this call; the bench only guards
+    future calls. Groq's tokens-per-day 429 advertises a short Retry-After that
+    does not actually clear the daily cap, so it gets a long bench instead.
+    """
+    if exc.code == 429:
+        body = ""
+        try:
+            body = exc.read().decode("utf-8", "replace")[:500]
+        except Exception:
+            pass
+        if re.search(r"per day|TPD|daily", body, re.I):
+            return DAILY_WAIT
+        retry = exc.headers.get("retry-after") if exc.headers else None
+        try:
+            wait = float(retry) if retry else COOLDOWN
+        except ValueError:
+            wait = COOLDOWN
+        return min(max(wait, 1.0), MAX_429_WAIT)
+    return COOLDOWN
 
 
 def parse_json(reply):

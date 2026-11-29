@@ -73,17 +73,21 @@ ALERT_MAX_NEW = 1       # new loud alerts raised per cycle, so the first live cy
 # Engines (docs/supervisor.md, "Engines"): how an owner gets its turn.
 ENGINES = ("session", "jobs")       # a message into its session | one free-model job per turn
 PROVIDERS = (                       # the jobs engine's chain, best measured first: label, Outsourcerer provider, verb, model
-    # opencode/iceman-free, not opencode-go/iceman-contributor-free: the opencode-go names are
-    # no longer in the registry (the nurse_job_interview lane reported them gone on 2026-11-17)
-    # and the opencode names were verified by a live job on 2026-11-17 (done, exit 0).
-    ("iceman", "opencode", "edit", "opencode/iceman-free"),
+    # 2026-11-22: the Zen `opencode/*` free names are quota-dead fleet-wide (iceman-free,
+    # big-pickle, beam-free all answer "Free usage limit reached"), and in an owner folder that
+    # is not the project root the dead route surfaces as the misleading `Agent not found:
+    # "osrc-edit"`. The contributor `-go` routes to the SAME models still answer: verified by
+    # live probes in ~/.ccc-navigator/owners/cdl-bridge AND ~/projects/cdl-bridge, plus a real
+    # Outsourcerer job (20261122-071815-2af3426634aa, exit 0, PONG, $0). This reverses the
+    # 2026-11-17 note below only for iceman/beam: those -go names are in the registry again.
+    ("iceman", "opencode", "edit", "iceman-go/iceman-contributor-free"),
     # big-pickle finished a four-item task with tsc, build and lint green (2026-11-16).
     ("pickle", "opencode", "edit", "opencode/big-pickle"),
     # opencode/beam-free, not opencode-go/beam-free: the go-model name answers with
     # "Model unavailable" or hangs (2 of 14 turns delivered, two timeouts, the rest
     # cancelled as the chain moved on); the opencode one delivered every turn tried
     # (2026-11-15). Its free quota runs out, so it is not first.
-    ("beam", "opencode", "edit", "opencode/beam-free"),
+    ("beam", "opencode", "edit", "opencode-go/beam-free"),
     ("minimax", "droid", "yolo", "custom:MiniMax-M3-direct"),
     ("devin", "devin", "edit", "swe-2-high"),
     # codex-native: Uri's ChatGPT plan ($0 cash), and the only lane with capacity left - the

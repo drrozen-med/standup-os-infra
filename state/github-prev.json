@@ -1,0 +1,761 @@
+{
+  "ci_red_since": {
+    "drrozen-med/NurseBridge-prep": "2026-11-06"
+  },
+  "snapshots": {
+    "2026-11-15": {
+      "drrozen-med/boardsBridge": {
+        "flags": [
+          "CI red on main",
+          "PR #3317 CI red",
+          "47 open blocker issue(s)"
+        ],
+        "blockers": [
+          226,
+          206,
+          205,
+          112,
+          102,
+          2406,
+          1328,
+          794,
+          205,
+          112,
+          111,
+          110,
+          2412,
+          2400,
+          1609,
+          1429,
+          1427,
+          1426,
+          1425,
+          1420,
+          794,
+          421,
+          420,
+          419,
+          418,
+          415,
+          312,
+          226,
+          225,
+          224,
+          205,
+          201,
+          199,
+          196,
+          195,
+          194,
+          191,
+          188,
+          187,
+          186,
+          185,
+          184,
+          114,
+          103,
+          102,
+          81,
+          80
+        ],
+        "default_ci": "red"
+      },
+      "drrozen-med/cdl-bridge": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "green"
+      },
+      "drrozen-med/airline": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "green"
+      },
+      "drrozen-med/shlav-bet-family": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "green"
+      },
+      "drrozen-med/run-residency": {
+        "flags": [
+          "PR #232 CI red",
+          "PR #231 CI red",
+          "PR #229 CI red",
+          "PR #228 CI red"
+        ],
+        "blockers": [],
+        "default_ci": "pending"
+      },
+      "drrozen-med/shared-marketing": {
+        "flags": [
+          "8 open blocker issue(s)"
+        ],
+        "blockers": [
+          687,
+          230,
+          226,
+          225,
+          219,
+          214,
+          209,
+          194
+        ],
+        "default_ci": "green"
+      },
+      "drrozen-med/sleepySounds_love": {
+        "flags": [
+          "CI red on main",
+          "PR #821 CI red",
+          "20 open blocker issue(s)"
+        ],
+        "blockers": [
+          780,
+          747,
+          746,
+          745,
+          744,
+          743,
+          742,
+          721,
+          720,
+          718,
+          712,
+          702,
+          698,
+          696,
+          694,
+          512,
+          511,
+          510,
+          343,
+          264
+        ],
+        "default_ci": "red"
+      },
+      "drrozen-med/standup-os-infra": {
+        "flags": [
+          "PR #97 idle 9d"
+        ],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/standup-os-core": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/standup-os-api": {
+        "flags": [
+          "unreadable: gh: Git Repository is empty. (HTTP 409)"
+        ],
+        "blockers": [],
+        "default_ci": null
+      },
+      "drrozen-med/standup-os-api-backend": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/superset-state-backups": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/vera": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "green"
+      },
+      "drrozen-med/private_clinic": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/NurseBridge-prep": {
+        "flags": [
+          "CI red on staging",
+          "PR #4361 idle 115d",
+          "PR #4359 idle 115d",
+          "PR #4315 idle 163d",
+          "PR #4312 idle 166d",
+          "43 open blocker issue(s)"
+        ],
+        "blockers": [
+          4354,
+          3907,
+          3905,
+          3160,
+          2273,
+          4360,
+          4348,
+          3694,
+          3584,
+          3564,
+          3341,
+          3251,
+          3249,
+          3028,
+          3027,
+          3026,
+          3025,
+          3024,
+          3023,
+          3022,
+          3021,
+          3019,
+          3018,
+          3017,
+          3016,
+          3015,
+          3014,
+          3013,
+          3012,
+          3011,
+          3010,
+          3007,
+          3006,
+          2876,
+          2682,
+          2681,
+          2679,
+          2599,
+          2455,
+          2454,
+          2432,
+          2431,
+          2296
+        ],
+        "default_ci": "red"
+      },
+      "drrozen-med/road-trip-companion": {
+        "flags": [
+          "1 open blocker issue(s)"
+        ],
+        "blockers": [
+          99
+        ],
+        "default_ci": "green"
+      }
+    },
+    "2026-11-21": {
+      "drrozen-med/boardsBridge": {
+        "flags": [
+          "CI red on main",
+          "PR #3487 CI red",
+          "PR #3465 CI red",
+          "PR #3413 CI red",
+          "PR #3349 CI red",
+          "49 open blocker issue(s)"
+        ],
+        "blockers": [
+          3439,
+          3361,
+          226,
+          206,
+          205,
+          112,
+          102,
+          2406,
+          1328,
+          794,
+          205,
+          112,
+          111,
+          110,
+          2412,
+          2400,
+          1609,
+          1429,
+          1427,
+          1426,
+          1425,
+          1420,
+          794,
+          421,
+          420,
+          419,
+          418,
+          415,
+          312,
+          226,
+          225,
+          224,
+          205,
+          201,
+          199,
+          196,
+          195,
+          194,
+          191,
+          188,
+          187,
+          186,
+          185,
+          184,
+          114,
+          103,
+          102,
+          81,
+          80
+        ],
+        "default_ci": "red"
+      },
+      "drrozen-med/cdl-bridge": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "green"
+      },
+      "drrozen-med/airline": {
+        "flags": [
+          "CI red on main"
+        ],
+        "blockers": [],
+        "default_ci": "red"
+      },
+      "drrozen-med/shlav-bet-family": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "green"
+      },
+      "drrozen-med/run-residency": {
+        "flags": [
+          "PR #290 CI red",
+          "PR #263 CI red"
+        ],
+        "blockers": [],
+        "default_ci": "pending"
+      },
+      "drrozen-med/shared-marketing": {
+        "flags": [
+          "PR #1054 CI red",
+          "8 open blocker issue(s)"
+        ],
+        "blockers": [
+          687,
+          230,
+          226,
+          225,
+          219,
+          214,
+          209,
+          194
+        ],
+        "default_ci": "green"
+      },
+      "drrozen-med/sleepySounds_love": {
+        "flags": [
+          "PR #924 CI red",
+          "20 open blocker issue(s)"
+        ],
+        "blockers": [
+          780,
+          747,
+          746,
+          745,
+          744,
+          743,
+          742,
+          721,
+          720,
+          718,
+          712,
+          702,
+          698,
+          696,
+          694,
+          512,
+          511,
+          510,
+          343,
+          264
+        ],
+        "default_ci": "green"
+      },
+      "drrozen-med/standup-os-infra": {
+        "flags": [
+          "PR #104 idle 12d"
+        ],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/standup-os-core": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/standup-os-api": {
+        "flags": [
+          "unreadable: gh: Git Repository is empty. (HTTP 409)"
+        ],
+        "blockers": [],
+        "default_ci": null
+      },
+      "drrozen-med/standup-os-api-backend": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/superset-state-backups": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/vera": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "green"
+      },
+      "drrozen-med/private_clinic": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/NurseBridge-prep": {
+        "flags": [
+          "CI red on staging",
+          "PR #4361 idle 120d",
+          "PR #4359 idle 120d",
+          "PR #4315 idle 168d",
+          "PR #4312 idle 172d",
+          "43 open blocker issue(s)"
+        ],
+        "blockers": [
+          4354,
+          3907,
+          3905,
+          3160,
+          2273,
+          4360,
+          4348,
+          3694,
+          3584,
+          3564,
+          3341,
+          3251,
+          3249,
+          3028,
+          3027,
+          3026,
+          3025,
+          3024,
+          3023,
+          3022,
+          3021,
+          3019,
+          3018,
+          3017,
+          3016,
+          3015,
+          3014,
+          3013,
+          3012,
+          3011,
+          3010,
+          3007,
+          3006,
+          2876,
+          2682,
+          2681,
+          2679,
+          2599,
+          2455,
+          2454,
+          2432,
+          2431,
+          2296
+        ],
+        "default_ci": "red"
+      },
+      "drrozen-med/road-trip-companion": {
+        "flags": [
+          "1 open blocker issue(s)"
+        ],
+        "blockers": [
+          99
+        ],
+        "default_ci": "green"
+      }
+    },
+    "2026-11-22": {
+      "drrozen-med/boardsBridge": {
+        "flags": [
+          "PR #3540 CI red",
+          "PR #3487 CI red",
+          "PR #3465 CI red",
+          "PR #3413 CI red",
+          "PR #3349 CI red",
+          "49 open blocker issue(s)"
+        ],
+        "blockers": [
+          3439,
+          3361,
+          226,
+          206,
+          205,
+          112,
+          102,
+          2406,
+          1328,
+          794,
+          205,
+          112,
+          111,
+          110,
+          2412,
+          2400,
+          1609,
+          1429,
+          1427,
+          1426,
+          1425,
+          1420,
+          794,
+          421,
+          420,
+          419,
+          418,
+          415,
+          312,
+          226,
+          225,
+          224,
+          205,
+          201,
+          199,
+          196,
+          195,
+          194,
+          191,
+          188,
+          187,
+          186,
+          185,
+          184,
+          114,
+          103,
+          102,
+          81,
+          80
+        ],
+        "default_ci": "pending"
+      },
+      "drrozen-med/cdl-bridge": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "green"
+      },
+      "drrozen-med/airline": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "green"
+      },
+      "drrozen-med/shlav-bet-family": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "green"
+      },
+      "drrozen-med/run-residency": {
+        "flags": [
+          "PR #263 CI red"
+        ],
+        "blockers": [],
+        "default_ci": "pending"
+      },
+      "drrozen-med/shared-marketing": {
+        "flags": [
+          "PR #1054 CI red",
+          "8 open blocker issue(s)"
+        ],
+        "blockers": [
+          687,
+          230,
+          226,
+          225,
+          219,
+          214,
+          209,
+          194
+        ],
+        "default_ci": "pending"
+      },
+      "drrozen-med/sleepySounds_love": {
+        "flags": [
+          "20 open blocker issue(s)"
+        ],
+        "blockers": [
+          780,
+          747,
+          746,
+          745,
+          744,
+          743,
+          742,
+          721,
+          720,
+          718,
+          712,
+          702,
+          698,
+          696,
+          694,
+          512,
+          511,
+          510,
+          343,
+          264
+        ],
+        "default_ci": "green"
+      },
+      "drrozen-med/standup-os-infra": {
+        "flags": [
+          "PR #104 idle 13d"
+        ],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/standup-os-core": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/standup-os-api": {
+        "flags": [
+          "unreadable: gh: Git Repository is empty. (HTTP 409)"
+        ],
+        "blockers": [],
+        "default_ci": null
+      },
+      "drrozen-med/standup-os-api-backend": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/superset-state-backups": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/vera": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "green"
+      },
+      "drrozen-med/private_clinic": {
+        "flags": [],
+        "blockers": [],
+        "default_ci": "none"
+      },
+      "drrozen-med/NurseBridge-prep": {
+        "flags": [
+          "CI red on staging",
+          "PR #4361 idle 122d",
+          "PR #4359 idle 122d",
+          "PR #4315 idle 170d",
+          "PR #4312 idle 173d",
+          "43 open blocker issue(s)"
+        ],
+        "blockers": [
+          4354,
+          3907,
+          3905,
+          3160,
+          2273,
+          4360,
+          4348,
+          3694,
+          3584,
+          3564,
+          3341,
+          3251,
+          3249,
+          3028,
+          3027,
+          3026,
+          3025,
+          3024,
+          3023,
+          3022,
+          3021,
+          3019,
+          3018,
+          3017,
+          3016,
+          3015,
+          3014,
+          3013,
+          3012,
+          3011,
+          3010,
+          3007,
+          3006,
+          2876,
+          2682,
+          2681,
+          2679,
+          2599,
+          2455,
+          2454,
+          2432,
+          2431,
+          2296
+        ],
+        "default_ci": "red"
+      },
+      "drrozen-med/road-trip-companion": {
+        "flags": [
+          "1 open blocker issue(s)"
+        ],
+        "blockers": [
+          99
+        ],
+        "default_ci": "pending"
+      }
+    }
+  },
+  "updated_at": "2026-11-22T07:51:18.227057+00:00",
+  "previous": {
+    "drrozen-med/boardsBridge": [
+      "PR #3540 CI red",
+      "PR #3487 CI red",
+      "PR #3465 CI red",
+      "PR #3413 CI red",
+      "PR #3349 CI red",
+      "49 open blocker issue(s)"
+    ],
+    "drrozen-med/cdl-bridge": [],
+    "drrozen-med/airline": [],
+    "drrozen-med/shlav-bet-family": [],
+    "drrozen-med/run-residency": [
+      "PR #263 CI red"
+    ],
+    "drrozen-med/shared-marketing": [
+      "PR #1054 CI red",
+      "8 open blocker issue(s)"
+    ],
+    "drrozen-med/sleepySounds_love": [
+      "20 open blocker issue(s)"
+    ],
+    "drrozen-med/standup-os-infra": [
+      "PR #104 idle 13d"
+    ],
+    "drrozen-med/standup-os-core": [],
+    "drrozen-med/standup-os-api": [
+      "unreadable: gh: Git Repository is empty. (HTTP 409)"
+    ],
+    "drrozen-med/standup-os-api-backend": [],
+    "drrozen-med/superset-state-backups": [],
+    "drrozen-med/vera": [],
+    "drrozen-med/private_clinic": [],
+    "drrozen-med/NurseBridge-prep": [
+      "CI red on staging",
+      "PR #4361 idle 122d",
+      "PR #4359 idle 122d",
+      "PR #4315 idle 170d",
+      "PR #4312 idle 173d",
+      "43 open blocker issue(s)"
+    ],
+    "drrozen-med/road-trip-companion": [
+      "1 open blocker issue(s)"
+    ]
+  }
+}

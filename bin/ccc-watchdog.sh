@@ -21,7 +21,7 @@ for job in ${WATCHDOG_JOBS:-homebrew.mxcl.ccc com.standup-os.navigator}; do
         run launchctl bootstrap "$U" "$plist" 2>/dev/null || { sleep 3; run launchctl bootstrap "$U" "$plist"; }
         # after a pause, so the Navigator itself is up to take the alert
         ( [ -z "$WATCHDOG_DRY" ] && sleep 60; NAV_ACTOR=watchdog run python3 "$NAV" alert raise --key "watchdog-$job" \
-            --title "$job had been switched off; the watchdog switched it back on" \
+            --url "http://127.0.0.1:8095/" --title "$job had been switched off; the watchdog switched it back on" \
             --body "Something disabled or unloaded it in macOS launchd. Log: /tmp/ccc-watchdog.log" ) &
     fi
 done

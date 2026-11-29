@@ -121,38 +121,68 @@
     return row;
   }
 
-  /* a speaker under each agent reply: Kokoro on the Mac reads it, the phone or laptop plays it */
-  var SPEAK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  /* play + copy under each agent reply: Kokoro on the Mac reads it, the phone or laptop plays it */
+  var SPEAK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.53.85l10.2-6.5a1 1 0 0 0 0-1.7L9.53 4.65A1 1 0 0 0 8 5.5z"/></svg>';
   var STOP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+  var COPY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  var COPIED = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
   var speaker = { audio: null, btn: null };
   function stopSpeaking() {
     if (speaker.audio) { speaker.audio.pause(); speaker.audio = null; }
     if (speaker.btn) { speaker.btn.innerHTML = SPEAK; speaker.btn.classList.remove('on'); speaker.btn = null; }
   }
+  function claimAudio(btn) {
+    // Call synchronously inside the click: claim the tap so Safari lets us play after a fetch.
+    stopSpeaking();
+    var a = new Audio(); a.play().catch(function () {});
+    speaker.audio = a; speaker.btn = btn;
+    btn.classList.add('on'); btn.innerHTML = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+    return a;
+  }
+  function playClaimed(a, btn, text) {
+    fetch('/api/voice/say', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (speaker.audio !== a) return;
+        if (!d.url) throw new Error(d.error || 'no audio');
+        btn.innerHTML = STOP; a.src = d.url; a.onended = stopSpeaking;
+        return a.play();
+      })
+      .catch(function (err) { if (speaker.audio === a) { stopSpeaking(); btn.title = 'Could not read this aloud: ' + (err && err.message || err); } });
+  }
+  function playText(text, btn) {
+    var mine = speaker.btn === btn;
+    if (mine) { stopSpeaking(); return; }
+    playClaimed(claimAudio(btn), btn, text);
+  }
   function speakable(row, text) {
     var btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'speak'; btn.title = 'Listen'; btn.setAttribute('aria-label', 'Listen');
+    btn.type = 'button'; btn.className = 'speak'; btn.title = 'Play'; btn.setAttribute('aria-label', 'Play');
     btn.innerHTML = SPEAK;
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
-      var mine = speaker.btn === btn;
-      stopSpeaking();
-      if (mine) return;
-      var a = new Audio(); a.play().catch(function () {});   // claim the tap so the phone lets it play later
-      speaker.audio = a; speaker.btn = btn;
-      btn.classList.add('on'); btn.innerHTML = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>';
-      fetch('/api/voice/say', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text }) })
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          if (speaker.audio !== a) return;
-          if (!d.url) throw new Error(d.error || 'no audio');
-          btn.innerHTML = STOP; a.src = d.url; a.onended = stopSpeaking;
-          return a.play();
-        })
-        .catch(function (err) { if (speaker.audio === a) { stopSpeaking(); btn.title = 'Could not read this aloud: ' + (err && err.message || err); } });
+      playText(text, btn);
     });
     row.appendChild(btn);
+    var cp = document.createElement('button');
+    cp.type = 'button'; cp.className = 'copy'; cp.title = 'Copy'; cp.setAttribute('aria-label', 'Copy');
+    cp.innerHTML = COPY;
+    cp.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var done = function () { cp.innerHTML = COPIED; cp.classList.add('on'); setTimeout(function () { cp.innerHTML = COPY; cp.classList.remove('on'); }, 1400); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+      } else { fallbackCopy(text); done(); }
+    });
+    row.appendChild(cp);
     return row;
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
   }
 
   function note(text) {
@@ -850,5 +880,5 @@
     });
   });
 
-  window.NavChat = { prefetch: prefetch, Conversation: Conversation, md: md, render: render, size: size };
+  window.NavChat = { prefetch: prefetch, Conversation: Conversation, md: md, render: render, size: size, playText: playText, claimAudio: claimAudio, playClaimed: playClaimed, stopSpeaking: stopSpeaking, SPEAK: SPEAK, STOP: STOP };
 })();
