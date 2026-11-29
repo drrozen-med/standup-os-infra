@@ -1,7 +1,7 @@
 // Free-model registry API as a Cloudflare Worker. Same behaviour as registry/free_models.py (the local API).
-// Storage: one KV key "register" (the register, published by `free_models.py publish`) and one key "state" (cooldowns + counters).
-// Consumption: one KV read per request for the register and one for the state; one KV write only when an agent reports a failure or a success
-// that clears a cooldown. Free plan limits: 100k requests/day, 100k KV reads/day, 1k KV writes/day: far above what a handful of agents need.
+// Storage: one row "register" (the register, published by `free_models.py publish`) and one key "state" (cooldowns + counters), in D1 behind a tiny get/put interface (index.js).
+// Consumption: one read for the register and one for the state per request; one write only when an agent reports. Free plan limits: 100k requests/day,
+// 5M D1 rows read/day, 100k rows written/day: far above what a handful of agents need.
 export const HARNESSES = ["pi", "opencode"];
 const RATE_RE = /429|rate.?limit|usage limit|quota|too many requests|retry(ing)? in/i;
 const STATUS_ORDER = { active: 0, unverified: 1, degraded: 2 };
@@ -57,9 +57,36 @@ export function applyReport(state, id, harness, ok, error = "", retryAfterS = nu
 const view = (e, cd = 0) => ({ id: e.id, provider: e.provider, harnesses: e.harnesses, context: e.context, max_output: e.max_output, status: e.status,
   rank: e.rank, restrictions: e.restrictions, notes: e.notes, verified: e.verified, last_seen: e.last_seen, cooling_until: cd || null });
 
-function authorised(request, secret) {
+const FREE_ID = /(?:^|[^a-z0-9])free(?:$|[^a-z0-9])/i;   // same rule as is_free() in free_models.py
+const MAX_MODELS = 500, MAX_BODY = 512 * 1024, MAX_RETRY_S = 86400;
+
+async function sha(text) {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+}
+
+async function authorised(request, secret) {   // constant-time: compare SHA-256 digests byte by byte without early exit
   const h = request.headers.get("authorization") || "";
-  return !!secret && h === `Bearer ${secret}`;
+  if (!secret) return false;
+  const [a, b] = [await sha(h), await sha(`Bearer ${secret}`)];
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+async function readJson(request) {
+  const text = await request.text();
+  if (text.length > MAX_BODY) return [null, "body too large"];
+  try { const v = JSON.parse(text); return v && typeof v === "object" && !Array.isArray(v) ? [v, null] : [null, "body must be a JSON object"]; } catch { return [null, "body must be JSON"]; }
+}
+
+export function validateRegister(reg) {
+  if (!Array.isArray(reg.models) || !reg.models.length) return "register needs a non-empty models array";
+  if (reg.models.length > MAX_MODELS) return `at most ${MAX_MODELS} models`;
+  for (const m of reg.models) {
+    if (!m || typeof m !== "object" || typeof m.id !== "string" || !m.id || m.id.length > 200 || !Array.isArray(m.harnesses) || m.harnesses.some((h) => !HARNESSES.includes(h))) return "every model needs a string id and harnesses from pi, opencode";
+    if (m.tier !== "free" || !FREE_ID.test(m.id)) return `only free-tier models may be published (${String(m.id).slice(0, 60)})`;
+  }
+  return null;
 }
 
 export async function handle(request, env, now) {
@@ -70,14 +97,14 @@ export async function handle(request, env, now) {
     return json(200, { ok: true, models: (reg.models || []).length, register_generated_at: reg.generated_at || null });
   }
   const isAdmin = path === "/v1/admin/register";
-  if (!authorised(request, isAdmin ? env.ADMIN_TOKEN : env.API_TOKEN)) return json(401, { error: "missing or wrong bearer token" });
+  if (!(await authorised(request, isAdmin ? env.ADMIN_TOKEN : env.API_TOKEN))) return json(401, { error: "missing or wrong bearer token" });
 
   if (isAdmin) {
     if (request.method !== "POST") return json(405, { error: "POST the register JSON" });
-    let reg;
-    try { reg = await request.json(); } catch { return json(400, { error: "body must be JSON" }); }
-    if (!reg || !Array.isArray(reg.models) || !reg.models.length || reg.models.some((m) => !m.id || !Array.isArray(m.harnesses))) return json(400, { error: "register needs a non-empty models array with id and harnesses" });
-    if (reg.models.some((m) => m.tier && m.tier !== "free")) return json(400, { error: "only free-tier models may be published" });
+    const [reg, why] = await readJson(request);
+    if (why) return json(400, { error: why });
+    const bad = validateRegister(reg);
+    if (bad) return json(400, { error: bad });
     try { await env.KV.put("register", JSON.stringify(reg)); } catch (err) { return json(502, { error: "KV write failed", detail: String(err && err.message || err).slice(0, 200) }); }
     return json(200, { stored: reg.models.length, generated_at: reg.generated_at || null });
   }
@@ -113,11 +140,16 @@ export async function handle(request, env, now) {
     return json(200, view(e, ((state.cooldown || {})[`${e.id}|${harness || "pi"}`] || 0) > t ? state.cooldown[`${e.id}|${harness || "pi"}`] : 0));
   }
   if (request.method === "POST" && path === "/v1/free-models/report") {
-    let body;
-    try { body = await request.json(); } catch { return json(400, { error: "body must be JSON" }); }
+    const [body, why] = await readJson(request);
+    if (why) return json(400, { error: why });
     if (!HARNESSES.includes(body.harness) || !(reg.models || []).some((m) => m.id === body.id)) return json(400, { error: "id must be a registered model and harness pi or opencode" });
-    const res = applyReport(state, body.id, body.harness, !!body.ok, body.error || "", body.retry_after_s || null, t);
-    try { await env.KV.put("state", JSON.stringify(state)); } catch { /* KV allows one write per second per key: a lost report is retried by the next one */ }
+    let retry = null;
+    if (body.retry_after_s !== undefined && body.retry_after_s !== null) {
+      retry = Number(body.retry_after_s);
+      if (!Number.isFinite(retry) || retry <= 0 || retry > MAX_RETRY_S) return json(400, { error: `retry_after_s must be a number between 1 and ${MAX_RETRY_S}` });
+    }
+    const res = applyReport(state, body.id, body.harness, !!body.ok, String(body.error || ""), retry, t);
+    try { await env.KV.put("state", JSON.stringify(state)); } catch { /* a lost report is corrected by the next one */ }
     return json(200, res);
   }
   return json(404, { error: "not found" });

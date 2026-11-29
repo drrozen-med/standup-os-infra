@@ -18,7 +18,7 @@ The API runs as a Cloudflare Worker, so every agent on every machine can reach i
 - Consumption: one D1 read per request for the register and one for the state, one write only when an agent reports. Free plan limits are 100k
   requests/day and 100k D1 rows written/day; a handful of agents use a tiny fraction. (KV was tried first and dropped: this account's free KV write quota
   was already used up for the day.)
-- `python3 -m pytest registry/test_free_models.py` (local API, 10 tests) and `node --test registry/worker/test/logic.test.mjs` (Worker, 4 tests).
+- `python3 -m pytest registry/test_free_models.py` (local API, 13 tests) and `node --test registry/worker/test/logic.test.mjs` (Worker, 5 tests).
 
 ## Run
 
@@ -32,31 +32,34 @@ python3 registry/free_models.py next --harness pi --exclude opencode-go/beam-fre
 python3 -m pytest registry/test_free_models.py    # 10 tests
 ```
 
-`launchd/`: `com.standup-os.free-models.plist` keeps the API alive, `com.standup-os.free-models-probe.plist` refreshes the register every 6 hours.
+`registry/install-launchd.sh [--with-local-server]` installs the 6-hourly probe-and-publish job for this checkout (it fills in the repo path and the Pi/opencode locations); the local server job is optional because the Worker is the shared API.
 
-## API (local only)
+## API (the local server and the Worker share it; the Worker needs `Authorization: Bearer $FREE_MODELS_API_TOKEN` on everything except `/healthz`)
 
 | Call | Meaning |
 |---|---|
 | `GET /healthz` | alive, model count, when the register was generated |
-| `GET /v1/free-models?harness=pi&status=active&min_context=262144` | the register, filtered; each row shows `cooling_until` |
+| `GET /v1/free-models?harness=pi&status=active&min_context=262144` | the register, filtered; each row shows `cooling_until` (the Worker always includes cooling models here) |
 | `GET /v1/free-models/chain?harness=pi&exclude=a,b&min_context=N` | the ordered fallback chain right now (cooling and removed models left out) |
 | `GET /v1/free-models/next?harness=pi&exclude=a,b&min_context=N` | the single next model: `{model, command, alternatives, restrictions}`; `404 {retry_after_s}` when every model is cooling |
 | `GET /v1/free-models/get?id=opencode-go/beam-free` | one model |
 | `POST /v1/free-models/report` `{"id","harness","ok":false,"error":"429 ...","retry_after_s":600}` | tell the API how a call went |
-| `POST /v1/free-models/probe` | refresh from the live catalogs in the background |
+| `POST /v1/free-models/probe` | local server only: refresh from the live catalogs in the background (409 while one is running) |
 
 Order = status (active, then unverified, then degraded), then `rank` (lower first, curated in `SEED`), then recent successes.
-Cooldowns: a rate-limit error (429, usage limit, quota) = 30 min, or `retry_after_s`; two plain failures within 10 min = 15 min;
-a success clears it. Cooldowns are per model and per harness and live in `~/.free-models/state.json`, not in git.
+Cooldowns: a rate-limit error (429, usage limit, quota) = 30 min, or `retry_after_s` (1 to 86400 s); two failures within 10 minutes with no success in between = 15 min;
+a success clears it. Per model and per harness. The local server keeps them in `~/.free-models/state.json`, the Worker in D1, so the two do not share cooldowns.
+The Worker accepts a published register only if every model is `tier: free`, has a free-looking id and known harnesses (max 500 models, 512 KB).
 
 ## Fallback logic in an agent (pattern)
 
 ```python
 import json, urllib.request
-API = "http://127.0.0.1:8097"
-def get(p): return json.load(urllib.request.urlopen(API + p, timeout=5))
-def post(p, b): return json.load(urllib.request.urlopen(urllib.request.Request(API + p, json.dumps(b).encode(), {"Content-Type": "application/json"}), timeout=5))
+import os
+API = os.environ.get("FREE_MODELS_API_URL", "http://127.0.0.1:8097")          # the Worker, or the local server
+H = {"Authorization": "Bearer " + os.environ.get("FREE_MODELS_API_TOKEN", ""), "User-Agent": "free-models-client/1"}
+def get(p): return json.load(urllib.request.urlopen(urllib.request.Request(API + p, headers=H), timeout=5))
+def post(p, b): return json.load(urllib.request.urlopen(urllib.request.Request(API + p, json.dumps(b).encode(), {**H, "Content-Type": "application/json"}), timeout=5))
 
 tried = []
 while True:

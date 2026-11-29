@@ -73,6 +73,22 @@ class Pure(Base):
         fm.report("opencode-go/beam-free", "pi", False, "boom", state=st)
         self.assertIn("opencode-go/beam-free|pi", st["cooldown"])
 
+    def test_fail_then_success_then_fail_does_not_cool_down(self):   # same rule as the Worker
+        st = {"reports": [], "cooldown": {}}
+        fm.report("opencode-go/beam-free", "pi", False, "boom", state=st)
+        fm.report("opencode-go/beam-free", "pi", True, state=st)
+        fm.report("opencode-go/beam-free", "pi", False, "boom", state=st)
+        self.assertEqual(st["cooldown"], {})
+
+    def test_deprecated_stays_removed_and_missing_catalog_keeps_harness(self):
+        reg = json.loads(json.dumps(self.reg))
+        by = {m["id"]: m for m in reg["models"]}
+        by["opencode-go/beam-free"].update(status="removed", deprecated=True)
+        pi = {"opencode-go/beam-free": {"provider": "opencode-go", "model": "beam-free", "context": 1, "max_output": 1, "thinking": False, "images": False}}
+        out = {m["id"]: m for m in fm.merge(reg, pi, {}, seen_pi=True, seen_oc=False)["models"]}
+        self.assertEqual(out["opencode-go/beam-free"]["status"], "removed")
+        self.assertEqual(out["opencode-go/beam-free"]["harnesses"], ["opencode", "pi"])   # opencode catalog unreadable: harness kept
+
     def test_everything_cooling_gives_retry_after(self):
         st = {"reports": [], "cooldown": {}}
         for m in ("opencode-go/iceman-contributor-free", "opencode-go/beam-free"):
@@ -92,9 +108,9 @@ class Api(Base):
     def tearDown(self):
         self.srv.shutdown()
 
-    def call(self, path, body=None):
+    def call(self, path, body=None, ctype="application/json"):
         req = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", data=None if body is None else json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json"}, method="POST" if body is not None else "GET")
+                                     headers={"Content-Type": ctype}, method="POST" if body is not None else "GET")
         try:
             with urllib.request.urlopen(req, timeout=10) as r:
                 return r.status, json.load(r)
@@ -111,6 +127,11 @@ class Api(Base):
         self.assertEqual(code, 200)
         self.assertEqual(self.call("/v1/free-models/next?harness=pi")[1]["model"], "opencode-go/beam-free")
         self.assertEqual(self.call("/v1/free-models/next?harness=pi&exclude=opencode-go/beam-free")[0], 404)
+
+    def test_post_needs_json_content_type_and_sane_retry(self):
+        self.assertEqual(self.call("/v1/free-models/report", {"id": "opencode-go/beam-free", "harness": "pi", "ok": False}, ctype="text/plain")[0], 415)
+        self.assertEqual(self.call("/v1/free-models/report", {"id": "opencode-go/beam-free", "harness": "pi", "ok": False, "retry_after_s": 1e12})[0], 400)
+        self.assertEqual(self.call("/v1/free-models/report", {"id": "opencode-go/beam-free", "harness": "pi", "ok": False, "retry_after_s": "abc"})[0], 400)
 
     def test_validation(self):
         self.assertEqual(self.call("/v1/free-models/next")[0], 400)

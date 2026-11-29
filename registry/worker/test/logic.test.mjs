@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handle, candidates, nextModel, applyReport } from "../src/logic.js";
+import { handle, candidates, nextModel, applyReport, validateRegister } from "../src/logic.js";
 
 const e = (id, rank, harnesses = ["pi", "opencode"], status = "active", context = 262100) => ({ id, provider: id.split("/")[0], harnesses, context, rank, status, tier: "free", restrictions: [] });
 const reg = { generated_at: "x", models: [e("opencode-go/iceman-contributor-free", 10), e("opencode-go/beam-free", 20, ["pi", "opencode"], "active", 1000000),
@@ -55,4 +55,20 @@ test("API: auth, next, report, validation, publish", async () => {
   const paid = { models: [{ ...e("x/paid", 1), tier: "paid" }] };
   assert.equal((await call(kv, "/v1/admin/register", { method: "POST", token: "admin", body: paid })).status, 400);
   assert.equal((await call(kv, "/v1/admin/register", { method: "POST", token: "admin", body: reg })).status, 200);
+});
+
+test("publish refuses non-free ids, missing tier, bad shapes and absurd retry_after", async () => {
+  const kv = fakeKV({ register: JSON.stringify(reg) });
+  const pub = (body) => call(kv, "/v1/admin/register", { method: "POST", token: "admin", body });
+  assert.equal((await pub({ models: [{ id: "openai/gpt-5", harnesses: ["pi"] }] })).status, 400);                    // no tier, not a free id
+  assert.equal((await pub({ models: [{ id: "openai/gpt-5", tier: "free", harnesses: ["pi"] }] })).status, 400);      // claims free, id says otherwise
+  assert.equal((await pub({ models: [null] })).status, 400);
+  assert.equal((await pub({ models: [{ id: "a/b-free", tier: "free", harnesses: ["devin"] }] })).status, 400);
+  assert.equal(validateRegister({ models: [{ id: "a/b-free", tier: "free", harnesses: ["pi"] }] }), null);
+  assert.equal(validateRegister({ models: [{ id: "zai_free/glm-4.7-flash", tier: "free", harnesses: ["opencode"] }] }), null);
+  const rep = (body) => call(kv, "/v1/free-models/report", { method: "POST", body });
+  assert.equal((await rep({ id: "opencode-go/beam-free", harness: "pi", ok: false, retry_after_s: 1e12 })).status, 400);
+  assert.equal((await rep({ id: "opencode-go/beam-free", harness: "pi", ok: false, retry_after_s: "abc" })).status, 400);
+  const r = await handle(new Request("https://x/v1/free-models/report", { method: "POST", headers: { authorization: "Bearer agent" }, body: "null" }), env(kv), 1000);
+  assert.equal(r.status, 400);
 });

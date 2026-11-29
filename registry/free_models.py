@@ -39,6 +39,7 @@ HARNESSES = ("pi", "opencode")
 DEFAULT_PORT = 8097
 RATE_RE = re.compile(r"429|rate.?limit|usage limit|quota|too many requests|retry(ing)? in", re.I)
 LOCK = threading.RLock()
+PROBING = threading.Lock()
 
 # Curated knowledge the catalogs cannot give: quality order (rank, lower = try first), restrictions, notes.
 SEED = {
@@ -105,6 +106,8 @@ def load_state():
 def pi_catalog():
     """-> {id: {provider, model, context, max_output, thinking, images}} for FREE models Pi can run."""
     r = subprocess.run([PI_BIN, "--list-models"], capture_output=True, text=True, timeout=120)
+    if r.returncode != 0 and "provider " not in r.stdout:
+        raise RuntimeError(f"pi --list-models exited {r.returncode}")
     out, rows = {}, False
     for line in r.stdout.splitlines():
         if line.startswith("provider "):
@@ -125,6 +128,8 @@ def pi_catalog():
 
 def opencode_catalog():
     r = subprocess.run([OC_BIN, "models", "--standalone"], capture_output=True, text=True, timeout=180)
+    if r.returncode != 0 and not r.stdout.strip():
+        raise RuntimeError(f"opencode models exited {r.returncode}")
     out = {}
     for line in r.stdout.splitlines():
         mid = line.strip()
@@ -152,14 +157,19 @@ def merge(reg, pi, oc, seen_pi=True, seen_oc=True, at=None):
                  "status": "unverified", "first_seen": at, "verified": {}}
             by_id[mid] = e
         e.update(SEED.get(mid, {}))
-        e["harnesses"] = sorted(v["harnesses"])
+        hs = set(v["harnesses"])
+        if not seen_pi and "pi" in e.get("harnesses", []):
+            hs.add("pi")          # the Pi catalog could not be read this time: do not forget what we knew
+        if not seen_oc and "opencode" in e.get("harnesses", []):
+            hs.add("opencode")
+        e["harnesses"] = sorted(hs)
         if v.get("context"):
             e["context"], e["max_output"] = v["context"], v.get("max_output")
         if "thinking" in v:
             e["features"] = {"thinking": v["thinking"], "images": v["images"]}
         e["last_seen"] = at
-        if e["status"] == "removed":
-            e["status"] = "unverified"
+        if e["status"] == "removed" and not e.get("deprecated"):
+            e["status"] = "unverified"       # back in the catalog; a provider-deprecated model (HTTP 410) stays removed
     if seen_pi and seen_oc:  # only call a model removed when BOTH live catalogs were read successfully
         for mid, e in by_id.items():
             if mid not in live:
@@ -196,14 +206,14 @@ def run_smoke(reg, ids=None, all_models=False):
             continue
         for h in e["harnesses"]:
             res = smoke(e["id"], h)
-            e.setdefault("verified", {})[h] = {"at": iso(), "ok": res["ok"], "detail": res["detail"], "latency_s": res["latency_s"]}
+            e.setdefault("verified", {})[h] = {"at": iso(), "ok": res["ok"], "detail": res["detail"], "latency_s": res["latency_s"], "rate_limited": res["rate_limited"]}
             print(f"  {e['id']} [{h}] {'ok' if res['ok'] else 'FAIL'} {res['detail'][:80]}", flush=True)
         v = e["verified"]
-        conclusive = {h: x for h, x in v.items() if x.get("detail") != "timeout"}   # a timeout proves nothing: keep the old status
+        conclusive = {h: x for h, x in v.items() if x.get("detail") != "timeout" and not x.get("rate_limited")}   # a timeout or a 429 proves nothing about the model: keep the old status
         if not conclusive:
             continue
         if any("ModelDeprecated" in x.get("detail", "") for x in conclusive.values()):
-            e["status"] = "removed"          # the provider says the model is deprecated (HTTP 410): never offer it again
+            e["status"], e["deprecated"] = "removed", True          # the provider says the model is deprecated (HTTP 410): never offer it again
         else:
             e["status"] = "active" if any(x["ok"] for x in conclusive.values()) else "degraded"
     return reg
@@ -223,6 +233,8 @@ def probe(do_smoke=False, ids=None, all_models=False):
         except Exception as e:
             ok_oc = False
             print("opencode catalog failed:", e, file=sys.stderr)
+        if not ok_pi and not ok_oc:
+            sys.exit("both catalogs failed: register left untouched")
         reg = merge(reg, pi, oc, seen_pi=ok_pi and bool(pi), seen_oc=ok_oc and bool(oc))
         if do_smoke:
             reg = run_smoke(reg, ids, all_models)
@@ -237,34 +249,38 @@ def cooling(state, mid, harness, t=None):
 
 
 def report(mid, harness, ok, error="", retry_after_s=None, state=None):
-    """An agent tells us how a call went. Failures put the model on cooldown for that harness; a success clears it."""
+    """An agent tells us how a call went. A rate limit (or retry_after_s) cools the model down for that harness; two failures within 10 minutes
+    with no success in between do too; a success clears everything. Same rules as the Worker (registry/worker/src/logic.js)."""
     own = state is None
     with LOCK:
         st = load_state() if own else state
         t = now()
         st["reports"] = (st.get("reports", []) + [{"id": mid, "harness": harness, "ok": bool(ok), "error": str(error)[:200], "at": t}])[-500:]
+        cd, fails, oks = st.setdefault("cooldown", {}), st.setdefault("fails", {}), st.setdefault("ok", {})
+        for k in [k for k, u in cd.items() if u <= t]:
+            del cd[k]
         key = f"{mid}|{harness}"
         if ok:
-            st.setdefault("cooldown", {}).pop(key, None)
+            cd.pop(key, None)
+            fails.pop(key, None)
+            oks[mid] = min(oks.get(mid, 0) + 1, 1000)
         else:
+            fails[key] = [x for x in fails.get(key, []) if t - x <= 600] + [t]
+            secs = 0
             if retry_after_s or RATE_RE.search(str(error)):
                 secs = int(retry_after_s or 1800)
-            else:
-                recent = [r for r in st["reports"] if r["id"] == mid and r["harness"] == harness and not r["ok"] and t - r["at"] <= 600]
-                secs = 900 if len(recent) >= 2 else 0
+            elif len(fails[key]) >= 2:
+                secs = 900
             if secs:
-                st.setdefault("cooldown", {})[key] = t + secs
+                cd[key] = t + secs
         if own:
             atomic_write(STATE, st)
-        return {"cooling_until": st.get("cooldown", {}).get(key, 0)}
+        return {"cooling_until": cd.get(key, 0)}
 
 
 def candidates(reg, state, harness, exclude=(), min_context=0, include_cooling=False, statuses=("active", "unverified", "degraded")):
     t = now()
-    recent_ok = {}
-    for r in state.get("reports", [])[-200:]:
-        if r["ok"]:
-            recent_ok[r["id"]] = recent_ok.get(r["id"], 0) + 1
+    recent_ok = state.get("ok", {})
     out = []
     for e in reg.get("models", []):
         if harness and harness not in e.get("harnesses", []):
@@ -364,20 +380,45 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path
+        # A web page cannot send application/json cross-origin without a CORS preflight (which this server never answers), so requiring it
+        # keeps a random page from posting to 127.0.0.1 and poisoning cooldowns.
+        if not (self.headers.get("Content-Type") or "").lower().startswith("application/json"):
+            return self.send(415, {"error": "Content-Type must be application/json"})
         try:
             n = int(self.headers.get("Content-Length") or 0)
+            if n > 512 * 1024:
+                return self.send(413, {"error": "body too large"})
             body = json.loads(self.rfile.read(n) or b"{}")
+            if not isinstance(body, dict):
+                raise ValueError
         except ValueError:
-            return self.send(400, {"error": "body must be JSON"})
+            return self.send(400, {"error": "body must be a JSON object"})
         if path == "/v1/free-models/report":
             mid, h = body.get("id"), body.get("harness")
             reg = load_register()
             if h not in HARNESSES or not any(m["id"] == mid for m in reg["models"]):
                 return self.send(400, {"error": "id must be a registered model and harness pi or opencode"})
-            return self.send(200, report(mid, h, bool(body.get("ok")), body.get("error", ""), body.get("retry_after_s")))
+            retry = body.get("retry_after_s")
+            if retry is not None:
+                try:
+                    retry = float(retry)
+                except (TypeError, ValueError):
+                    return self.send(400, {"error": "retry_after_s must be a number between 1 and 86400"})
+                if not 0 < retry <= 86400:
+                    return self.send(400, {"error": "retry_after_s must be a number between 1 and 86400"})
+            return self.send(200, report(mid, h, bool(body.get("ok")), str(body.get("error", "")), retry))
         if path == "/v1/free-models/probe":
-            threading.Thread(target=probe, daemon=True).start()
-            return self.send(202, {"started": True})
+            if PROBING.acquire(blocking=False):
+                def run():
+                    try:
+                        probe()
+                    except SystemExit:
+                        pass
+                    finally:
+                        PROBING.release()
+                threading.Thread(target=run, daemon=True).start()
+                return self.send(202, {"started": True})
+            return self.send(409, {"error": "a probe is already running"})
         return self.send(404, {"error": "not found"})
 
 
