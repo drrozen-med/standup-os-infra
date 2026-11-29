@@ -73,14 +73,29 @@ ALERT_MAX_NEW = 1       # new loud alerts raised per cycle, so the first live cy
 # Engines (docs/supervisor.md, "Engines"): how an owner gets its turn.
 ENGINES = ("session", "jobs")       # a message into its session | one free-model job per turn
 PROVIDERS = (                       # the jobs engine's chain, best measured first: label, Outsourcerer provider, verb, model
-    ("iceman", "opencode", "edit", "opencode-go/iceman-contributor-free"),
-    ("minimax", "droid", "yolo", "custom:MiniMax-M3-direct"),
+    # opencode/iceman-free, not opencode-go/iceman-contributor-free: the opencode-go names are
+    # no longer in the registry (the nurse_job_interview lane reported them gone on 2026-11-17)
+    # and the opencode names were verified by a live job on 2026-11-17 (done, exit 0).
+    # 2026-11-22 co-pilot: the Zen `opencode/*` free names are quota-dead fleet-wide
+    # (iceman-free / beam-free / big-pickle all answer "Free usage limit reached"; in a
+    # non-project cwd opencode v2 misreports it as `Agent not found: "osrc-edit"`).
+    # iceman-go/iceman-contributor-free is the route that still answers: PONG probe and
+    # a real Outsourcerer job (20261122-071815) both exit 0. Keep it first.
+    ("iceman", "opencode", "edit", "iceman-go/iceman-contributor-free"),
+    # big-pickle finished a four-item task with tsc, build and lint green (2026-11-16).
+    ("pickle", "opencode", "edit", "opencode/big-pickle"),
     # opencode/beam-free, not opencode-go/beam-free: the go-model name answers with
     # "Model unavailable" or hangs (2 of 14 turns delivered, two timeouts, the rest
     # cancelled as the chain moved on); the opencode one delivered every turn tried
-    # (2026-11-15).
+    # (2026-11-15). Its free quota runs out, so it is not first.
     ("beam", "opencode", "edit", "opencode/beam-free"),
+    ("minimax", "droid", "yolo", "custom:MiniMax-M3-direct"),
     ("devin", "devin", "edit", "swe-2-high"),
+    # codex-native: Uri's ChatGPT plan ($0 cash), and the only lane with capacity left - the
+    # opencode free tier and the Antigravity lane are both quota-exhausted (2026-11-17). The model
+    # name is "sol" (gpt-5.6-sol); gpt-5.5 is rejected by a ChatGPT account. It is last because
+    # it is the fallback: a turn walks the whole chain when the earlier lanes are down.
+    ("codex", "codex", "edit", "sol"),
 )
 OSRC_GLOB = "~/.claude/plugins/cache/outsourcerer/outsourcerer/*/skills/outsourcerer/scripts/outsourcerer.sh"
 JOB_PATH = ("~/.opencode/bin", "~/.local/bin", "~/bin", "/opt/homebrew/bin", "/usr/local/bin")   # launchd's PATH is bare
@@ -91,7 +106,7 @@ JOB_ENDED = ("done", "done?", "failed", "canceled", "cancelled", "timeout", "int
              "permission-blocked")
 JOBS_MAX = 4            # owner jobs at once (env SUPERVISOR_JOBS_MAX)
 JOBS_MAX_NIGHT = 2      # ... during quiet hours, when night mode keeps the cycle going
-LAUNCH_S = 120          # seconds a launch may take
+LAUNCH_S = 300          # seconds a launch may take (a loaded Mac needs minutes)
 HUNG_MIN = 90           # a job running longer than this is cancelled
 STALL_MIN = 30          # a job Outsourcerer calls stalled or silent, this old and with no status written, is cancelled
 LINGER_MIN = 10         # a job still running this long after its owner wrote the status is cancelled: the turn is over
@@ -176,14 +191,24 @@ def cooling(h, now):
     return int(h.get("streak") or 0) >= COOL_STREAK and now - float(h.get("last_bad") or 0) < COOL_MIN * 60
 
 
-def pick_provider(ps, st, now):
+def all_lanes_resting(st, now):
+    """True when every provider in the chain is cooling off: no turn can succeed, so trying is waste.
+    The free-model quota is the usual cause - every lane answers 'Free usage limit reached'."""
+    health = st.get("providers") or {}
+    ch = chain()
+    return bool(ch) and all(cooling(health.get(p[0]), now) for p in ch)
+
+
+def pick_provider(ps, st, now, skip=()):
     """This owner's provider for its next turn: its own place in the chain (it moves on after a turn that delivered
-    nothing and stays where a turn delivered), skipping providers that are cooling off, unless they all are."""
+    nothing and stays where a turn delivered), skipping providers that are cooling off, unless they all are.
+    `skip` holds the labels already tried in this turn, so a retry moves on instead of repeating."""
     ch = chain()
     i = int(ps.get("provider_idx") or 0) % len(ch)
     order = ch[i:] + ch[:i]
     health = st.get("providers") or {}
-    return next((p for p in order if not cooling(health.get(p[0]), now)), order[0])
+    remaining = [p for p in order if p[0] not in skip] or order
+    return next((p for p in remaining if not cooling(health.get(p[0]), now)), remaining[0])
 
 
 def score(st, ps, label, delivered, now):
@@ -452,32 +477,46 @@ def job_prompt(entry, reason, ps, now, note="", night=False):
     return "\n\n".join(parts)
 
 
-def launch_job(entry, ps, st, now, text):
+LANE_DOWN = re.compile(r"marked DOWN|preflight returned non-zero|refusing to launch"
+                    r"|Free usage limit reached|usage limit reached|Model unavailable"
+                    r"|Agent not found|quota exceeded|plan limit exhausted|Individual quota reached", re.I)
+
+
+def launch_job(entry, ps, st, now, text, tries=0):
     """Start this owner's turn (text: job_prompt) as one Outsourcerer job in its owner folder. -> (ok, short text).
     On success the job is in ps["job"]; a launch that fails counts against the provider, so the next try uses the
-    next one."""
+    next one. A lane that is DOWN (the free-model quota ran out, the plan limit) must not cost the owner its turn:
+    the next provider in the chain is tried straight away."""
     slug = entry["project"]
     folder = owner.folder(slug)
     if not os.path.isdir(folder):
         return False, "no owner folder %s" % folder
-    label, prov, verb, model = pick_provider(ps, st, now)
-    try:
-        stash_env(slug)
-    except (OSError, subprocess.SubprocessError):
-        pass                # if a .env still blocks the launch, the launch says so
-    rc, out, err = osrc_run(["--provider", prov, "bg", verb, "-m", model, text], cwd=folder, timeout=LAUNCH_S,
-                             external_allow=entry.get("project_key") or "")
-    m = re.search(r"\bjob (\S+) launched", out + "\n" + err)
-    if not m:
+    tried = []
+    for _ in range(max(1, tries or len(chain()))):
+        label, prov, verb, model = pick_provider(ps, st, now, skip=tried)
+        try:
+            stash_env(slug)
+        except (OSError, subprocess.SubprocessError):
+            pass                # if a .env still blocks the launch, the launch says so
+        rc, out, err = osrc_run(["--provider", prov, "bg", verb, "-m", model, text], cwd=folder, timeout=LAUNCH_S,
+                                 external_allow=entry.get("project_key") or "")
+        m = re.search(r"\bjob (\S+) launched", out + "\n" + err)
+        if m:
+            ps["job"] = {"id": m.group(1), "started": now, "provider": label}
+            return True, "job %s on %s" % (m.group(1), label)
         why = " ".join((err or out or "exit %d" % rc).split())[-160:]
         if rc in (124, 127):        # the Mac was too slow or Outsourcerer is missing: not this provider's failure
             return False, "could not start a job: %s" % why     # (a job that did start is taken over next cycle)
-        ps["last_job"] = {"id": None, "provider": label, "ended": "not started", "ts": now, "when": iso(now),
-                          "delivered": False, "min": 0}
+        tried.append(label)
         score(st, ps, label, False, now)
-        return False, "could not start a job on %s: %s" % (label, why)
-    ps["job"] = {"id": m.group(1), "started": now, "provider": label}
-    return True, "job %s on %s" % (m.group(1), label)
+        if not LANE_DOWN.search(why):
+            ps["last_job"] = {"id": None, "provider": label, "ended": "not started", "ts": now, "when": iso(now),
+                              "delivered": False, "min": 0}
+            return False, "could not start a job on %s: %s" % (label, why)
+        # the lane is down: try the next provider in this same turn
+    ps["last_job"] = {"id": None, "provider": tried[-1] if tried else "", "ended": "not started", "ts": now,
+                      "when": iso(now), "delivered": False, "min": 0}
+    return False, "could not start a job: every lane is down (%s)" % ", ".join(tried)
 
 
 # ---------------------------------------------------------------- io (mocked in tests)
@@ -1325,7 +1364,9 @@ def run_cycle(dry, now):
                 if reason and not skip and night and not jobs:
                     skip = "resting until 07:00"        # night mode keeps the jobs going; nobody types into a session at night
                 if reason and not skip and jobs:
-                    if running >= cap:
+                    if all_lanes_resting(st, now):
+                        skip = "every lane is resting (free-model quota) - no turn can start"
+                    elif running >= cap:
                         skip = "no free place: %d jobs running" % running
                     else:
                         busy = overloaded() if busy is None else busy
