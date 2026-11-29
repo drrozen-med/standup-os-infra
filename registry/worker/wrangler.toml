@@ -1,0 +1,13 @@
+name = "free-models-registry"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# D1 holds two rows: the register (published by `free_models.py publish`) and the state (cooldowns, counters).
+# KV was tried first and dropped: this Cloudflare account's free KV write quota was already used up for the day.
+[[d1_databases]]
+binding = "DB"
+database_name = "free-models"
+database_id = "3efdfdda-597a-4d29-9ef2-7c35bcb8bd4d"
+
+# Secrets (never in this file): API_TOKEN (agents: read + report), ADMIN_TOKEN (publishing the register).

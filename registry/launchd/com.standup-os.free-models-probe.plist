@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.standup-os.free-models-probe</string>
+  <key>ProgramArguments</key><array><string>/bin/sh</string><string>-c</string><string>cd &quot;__REPO__&quot; &amp;&amp; /opt/homebrew/bin/python3 registry/free_models.py probe &amp;&amp; /opt/homebrew/bin/doppler run --project shared-marketing --config prd -- /opt/homebrew/bin/python3 registry/free_models.py publish</string></array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/Users/urirozen_m4/.nvm/versions/node/v22.22.0/bin:/Users/urirozen_m4/.opencode/bin:/usr/bin:/bin</string></dict>
+  <key>StartInterval</key><integer>21600</integer><key>RunAtLoad</key><false/>
+  <key>StandardOutPath</key><string>/tmp/free-models-probe.log</string><key>StandardErrorPath</key><string>/tmp/free-models-probe.log</string>
+</dict></plist>
