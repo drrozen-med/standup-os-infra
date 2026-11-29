@@ -1021,7 +1021,7 @@ body.has-alert #drawer{top:var(--alert-h)}
   }
   async function openAlert(a) {
     const l = a && a.link;
-    if (!l) return;
+    if (!l) { openInbox(); return; }   // no link of its own: jump to the inbox, never a dead button
     if (l.kind === 'decision') {
       ackAlert(a.id);    // opening the decision counts as attending to it
       if (!decs.open.some(d => d.id === l.ref)) await loadDecisions();
@@ -1122,8 +1122,9 @@ body.has-alert #drawer{top:var(--alert-h)}
     more.hidden = open.length < 2;
     more.textContent = open.length > 1 ? (shown + 1) + ' of ' + open.length + ' ›' : '';
     $('#abText').title = a.title + (a.body ? '\n' + a.body : '');
-    $('#abOpen').hidden = !a.link;
-    $('#abOpen').textContent = a.link && a.link.kind === 'decision' ? 'Open decision' : a.link && a.link.kind === 'report' ? 'Open report' : 'Open';
+    $('#abOpen').hidden = false;   // every alert gets a jump button; with no link of its own it opens the inbox
+    const lk = a.link && a.link.kind;
+    $('#abOpen').textContent = lk === 'decision' ? 'Open decision' : lk === 'report' ? 'Open report' : lk === 'session' ? 'Open conversation' : lk === 'url' ? 'Open page' : 'Open inbox';
     $('#abSound').hidden = soundReady() || muted() || !(window.AudioContext || window.webkitAudioContext);
     $('#abMute').hidden = false;   // the Mac voice rings even when this page has no sound
     $('#abMute').textContent = muted() ? 'Unmute' : 'Mute 1 h';
