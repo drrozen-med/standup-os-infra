@@ -42,7 +42,11 @@ class AlertUiTests(unittest.TestCase):
         self.assertIn("if (e.target.closest('#abAck')) return ackAlert(a.id);", HTML)
         # opening the linked decision acks it and shows it in the Decisions screen
         op = fn("openAlert")
-        self.assertLess(op.index("ackAlert(a.id);"), op.index("openInbox();"))
+        self.assertLess(op.index("ackAlert(a.id);"), op.index("openInbox();", op.index("l.kind === 'decision'")))
+        # an alert with no link of its own still opens something: the inbox (never a dead or hidden button)
+        self.assertIn("if (!l) { openInbox(); return; }", op)
+        self.assertNotIn("$('#abOpen').hidden = !a.link;", HTML)
+        self.assertIn("'Open conversation'", HTML)
         self.assertIn(".dcard[data-dec=", op)
         self.assertIn("openChatSession(l.ref", op)
         self.assertIn("window.open(l.ref, '_blank', 'noopener')", op)
