@@ -994,7 +994,7 @@ body.has-alert #drawer{top:var(--alert-h)}
 
   // a session counts as starred when it, its group or its project is starred
   const needsYou = s => !ui.muteNeeds && s.state === 'needs-you';
-  const dotState = s => s && ['working', 'needs-you', 'resting', 'dormant'].includes(s.state) ? (s.state === 'needs-you' && ui.muteNeeds ? 'resting' : s.state) : '';
+  const dotState = s => { if (!s) return ''; if (s.state === 'blocked') return 'needs-you'; if (['working', 'needs-you', 'resting', 'dormant'].includes(s.state)) return (s.state === 'needs-you' && ui.muteNeeds ? 'resting' : s.state); return ''; };
   const isStarred = (s, repo, group) => !!(s.pinned || group.pinned || repo.pinned);
 
   function matches(s, repo, group) {
@@ -1150,7 +1150,7 @@ body.has-alert #drawer{top:var(--alert-h)}
           b.onclick = async () => {
             if (tg.url) { if (/^https?:/.test(tg.url)) window.open(tg.url, '_blank', 'noopener'); else location.href = tg.url; return; }
             b.disabled = true; let res = null;
-            try { res = await (await fetch('/api/open-in', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: tg.id, path: s && s.orca_path || '', engine: s && s.engine || '', hint: s && (s.why || s.needs_reason || '') || '' }) })).json(); } catch (e) {}
+            try { res = await (await fetch('/api/open-in', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: tg.id, key: key, path: s && (s.orca_path || s.cwd) || '', engine: s && s.engine || '', hint: s && (s.why || s.needs_reason || '') || '', terminal: s && s.orca_terminal_handle || '', tab_leaf: s && s.orca_tab_leaf || '', exact: !!(s && s.orca_managed) }) })).json(); } catch (e) {}
             b.disabled = false;
             toast(res && res.ok ? (res.how === 'terminal' ? 'Orca: switched to this session' + (res.note ? ' (' + res.note + ')' : '') : (res.note || tg.label + ' is open')) : ((res && res.error) || 'Could not open ' + tg.label));
           };
@@ -1439,7 +1439,7 @@ body.has-alert #drawer{top:var(--alert-h)}
   function renderDetail(force) {
     const main = $('#main');
     const hit = findSel();
-    const chat = !!(hit && ui.pane === 'chat' && (hit.s.open_url || hit.s.engine === 'pi') && !hit.s.batch);
+    const chat = !!(hit && ui.pane === 'chat' && ((hit.s.engine === 'pi') || (hit.s.open_url && !hit.s.orca_managed) || (hit.s.orca_managed && hit.s.can_send)) && !hit.s.batch);
     main.classList.toggle('chat', chat);
     const key = hit ? (chat ? 'chat|' : 'd|') + hit.s.key + '|' + hit.s.group + '|' + hit.s.nick + '|' + hit.repo.group_names.join(',') : 'overview|' + !!ui.inbox + '|' + !!ui.today + '|' + decSig + (ui.sup ? '|sup|' + supSig : '');
     if (!force && main.contains(document.activeElement) && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
@@ -1459,7 +1459,7 @@ body.has-alert #drawer{top:var(--alert-h)}
           </div>
           <span class="eng">${esc(s.engine)}</span>
           <button type="button" class="btn" id="toDetails">Details</button>
-          <a class="btn" href="${esc(s.open_url)}" target="_blank" rel="noopener">Open in CCC</a>
+          ${s.open_url ? `<a class="btn" href="${esc(s.open_url)}" target="_blank" rel="noopener">Open in CCC</a>` : ""}
         </div>
         <div class="brief-line" id="briefLine" aria-live="polite"></div>
         <div class="thread" id="thread"></div>
@@ -1467,7 +1467,7 @@ body.has-alert #drawer{top:var(--alert-h)}
         <div class="composer">
           <span class="sr">Message</span>
           <textarea id="cmp" dir="auto" rows="1" placeholder="${'Reply to ' + esc(s.nick || s.original) + '…'}"></textarea>
-          <button type="button" class="send" id="sendBtn" title="Send" aria-label="Send"></button>
+          <button type="button" class="send" id="sendBtn" title="Send" aria-label="Send" ${s.orca_managed && !s.can_send ? 'disabled' : ''}></button>
         </div>
         ${s.engine === 'pi' ? '<div class="stamp" style="padding:8px 16px">Pi replies take a minute: a message resumes the session in the background.</div>' : ''}`;
       loadBrief(s.key, true);
@@ -1510,7 +1510,7 @@ body.has-alert #drawer{top:var(--alert-h)}
           </div>
         </div>`;
     const manualGroup = s.group && s.group_source === 'manual';
-    const status = { working: 'Working', 'needs-you': 'Needs you', resting: 'Resting', dormant: 'Dormant' }[s.state] || 'Unknown';
+    const status = { working: 'Working', 'needs-you': 'Needs you', blocked: 'Blocked/paused', resting: 'Resting', dormant: 'Dormant' }[s.state] || 'Unknown';
     const dot = dotState(s);
     main.innerHTML = `<div class="detail"><button type="button" class="mback" data-mback>‹ Sessions</button>
       <div class="crumb">${esc(repo.name)} <span style="color:var(--dim)">/</span> ${esc(s.group || 'Ungrouped')}${s.group_source === 'orca' ? ' <span class="tag orca" title="Orca workspace">🐋 Orca</span>' : ''}</div>
@@ -1529,7 +1529,7 @@ body.has-alert #drawer{top:var(--alert-h)}
         ${s.group_source === 'orca' ? '<div class="orig">Grouped automatically by its Orca workspace. Pick a different group to override.</div>' : ''}
       </div>
       <div class="facts">
-        <span class="k">Status</span><span class="v" style="display:flex;align-items:center;gap:6px"><span class="dot ${dot}"></span>${status}</span>
+        <span class="k">Status</span><span class="v" style="display:flex;align-items:center;gap:6px"><span class="dot ${dot}"></span>${status}${s.needs_reason ? ` — ${esc(s.needs_reason)}` : ""}${s.blocked_reason ? ` — ${esc(s.blocked_reason)}` : ""}</span>
         <span class="k">Engine</span><span class="v">${esc(s.engine)}${s.batch ? ` · ${s.batch} runs of the same prompt` : ''}</span>
         <span class="k">Repo</span><span class="v mono">${esc(repo.path)}</span>
         <span class="k">Working folder</span><span class="v mono">${esc(s.cwd)}</span>
@@ -1540,10 +1540,13 @@ body.has-alert #drawer{top:var(--alert-h)}
         ${s.ccc_label ? `<span class="k">CCC shows it under</span><span class="v">${esc(s.ccc_label)}</span>` : ''}
         ${s.file ? `<span class="k">Transcript</span><span class="v mono">${esc(s.file)}</span>` : ''}
       </div>
-      ${s.batch ? `<div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Runs</span><div class="runs">${s.runs.map(r => `<a href="${esc(r.open_url)}" target="_blank" rel="noopener"><span class="dot ${dotState(r)}" style="margin-top:4px"></span><span style="flex:1;font-family:var(--mono)">${esc(r.sid.slice(0, 8))}</span><span>${esc(r.engine)}</span><span style="color:var(--dim)">${ago(r.mtime)}</span></a>`).join('')}</div></div>` : ''}
+      ${s.batch ? `<div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Runs</span><div class="runs">${s.runs.map(r => r.open_url ? `<a href="${esc(r.open_url)}" target="_blank" rel="noopener"><span class="dot ${dotState(r)}" style="margin-top:4px"></span><span style="flex:1;font-family:var(--mono)">${esc(r.sid.slice(0, 8))}</span><span>${esc(r.engine)}</span><span style="color:var(--dim)">${ago(r.mtime)}</span></a>` : `<div style="display:flex;gap:8px;align-items:flex-start;padding:4px 0"><span class="dot ${dotState(r)}" style="margin-top:4px"></span><span style="flex:1;font-family:var(--mono)">${esc(r.sid.slice(0, 8))}</span><span>${esc(r.engine)}</span><span style="color:var(--dim)">${ago(r.mtime)}</span></div>`).join('')}</div></div>` : ''}
       <div class="actions">
-        ${(s.open_url || s.engine === 'pi') && !s.batch ? `<button type="button" class="btn primary" id="toChat">Show conversation</button>` : ''}
+        ${((s.engine === 'pi') || (s.open_url && !s.orca_managed) || (s.orca_managed && s.can_send)) && !s.batch ? `<button type="button" class="btn primary" id="toChat">${s.orca_managed && !s.open_url ? "Send to terminal" : "Show conversation"}</button>` : ''}
         ${s.open_url ? `<a class="btn" href="${esc(s.open_url)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">Open in CCC</a>` : ''}
+        ${s.orca_managed ? `<button type="button" class="btn" id="openOrcaExact" ${s.orca_open && s.orca_open.ok ? "" : "disabled title=\"" + esc((s.orca_open && s.orca_open.reason) || s.send_reason || "Exact Orca routing unavailable") + "\""}>Open in Orca</button>` : ''}
+        ${s.orca_managed && !(s.orca_open && s.orca_open.ok) ? `<div style="color:var(--dim);font-size:12px">${esc((s.orca_open && s.orca_open.reason) || "Exact Orca terminal identity not verified; actions that could target the wrong session are disabled.")}</div>` : ''}
+        ${s.orca_managed && s.send_reason ? `<div style="color:var(--dim);font-size:12px">${esc(s.send_reason)}</div>` : ''}
       </div>
     </div>`;
     wireDetail(s, repo);

@@ -94,7 +94,7 @@ class OpenInTargets(unittest.TestCase):
         self.assertEqual((res["ok"], res["how"]), (True, "terminal"))
         switch = [c for c in calls if c[1:3] == ["terminal", "switch"]]
         self.assertEqual(switch[0][switch[0].index("--terminal") + 1], "t_hit")
-        self.assertIn("path:/w/shlav", calls[1])
+        self.assertTrue(any("path:/w/shlav" in c for c in calls))
 
     def test_pick_terminal_prefers_the_same_agent_then_recent_output(self):
         terms = [{"handle": "a", "agentIdentity": "claude", "lastOutputAt": 5},

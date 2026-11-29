@@ -1,0 +1,18 @@
+{
+  "status": "failed",
+  "summary": "One or more native no-camera gates failed.",
+  "gitSha": "c6b6ae990b59",
+  "ios": {
+    "codeLevel": "passed",
+    "hostNoCamera": "passed",
+    "simulatorXCTest": "failed"
+  },
+  "android": {
+    "focusedNoCamera": "passed",
+    "broadJvmSuite": "passed",
+    "debugBuild": "passed",
+    "emulatorStartup": "skipped",
+    "device": ""
+  },
+  "out": "artifacts/native-no-camera-gate-ci"
+}

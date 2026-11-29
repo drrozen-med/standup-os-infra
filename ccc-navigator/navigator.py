@@ -809,46 +809,111 @@ def _orca_run(args, binary=ORCA_BIN, timeout=25):
     return r.stdout, None
 
 
+def _orca_run_json(args, binary=ORCA_BIN, timeout=25):
+    out, err = _orca_run(list(args) + (["--json"] if "--json" not in args else []), binary=binary, timeout=timeout)
+    if err:
+        return None, err
+    # Compatibility: some callers/tests mock _orca_run to return parsed data.
+    if isinstance(out, (dict, list)):
+        data = out
+    else:
+        try:
+            data = json.loads(out or "{}")
+        except Exception as e:
+            return None, f"bad json from orca: {e}"
+    if isinstance(data, dict) and data.get("ok") is False:
+        return data, (data.get("error") or "orca returned an error")
+    return data, None
+
+
+
+def _orca_resolve_terminal_handle(path=None, tab_leaf="", terminal="", binary=ORCA_BIN):
+    """Resolve a verified terminal handle by exact identity. Returns (handle, meta, err)."""
+    if terminal:
+        return str(terminal), {"verified": True, "by": "handle"}, None
+    if not tab_leaf or ":" not in str(tab_leaf):
+        return "", None, "no verified terminal identity"
+    if not path:
+        return "", None, "path required to resolve tab:leaf safely"
+    out, err = _orca_run_json(["terminal", "list", "--worktree", "path:" + str(path)], binary=binary)
+    if err:
+        return "", None, err
+    res = out.get("result") if isinstance(out, dict) and "result" in out else out
+    if isinstance(res, list):
+        terms = res
+    else:
+        terms = (res.get("terminals") if isinstance(res, dict) else res) or []
+    want = str(tab_leaf)
+    for t in terms or []:
+        if not isinstance(t, dict) or t.get("orphaned"):
+            continue
+        tab = t.get("tabId", t.get("tab_id"))
+        leaf = t.get("leafId", t.get("leaf_id"))
+        tl = f"{tab}:{leaf}" if tab is not None and leaf is not None else ""
+        if tl == want:
+            h = t.get("handle") or t.get("ptyId") or t.get("pty_id") or ""
+            if h:
+                return str(h), {"verified": True, "by": "tab_leaf", "title": str(t.get("title") or "")[:60]}, None
+    return "", None, f"exact Orca terminal for {want} not found (refusing heuristic routing)"
+
+
 def pick_orca_terminal(terminals, engine="", hint=""):
-    """Which of a worktree's terminals runs this session: same agent first, then the one whose screen shares
-    the most long words with what the Navigator shows for the session, then the most recently active."""
-    terms = [t for t in terminals or [] if t.get("handle") and not t.get("orphaned")]
-    same = [t for t in terms if engine and t.get("agentIdentity") == engine]
-    pool = same or [t for t in terms if t.get("agentIdentity")] or terms
-    words = {w for w in re.findall(r"\w{5,}", (hint or "").lower())}
+    """Heuristic terminal pick for generic workspace opening only. NEVER use for exact Orca session routing."""
+    terms = [t for t in terminals or [] if isinstance(t, dict) and t.get("handle") and not t.get("orphaned")]
+    if not terms:
+        return None
+    eng = (engine or "").strip().lower()
+    if eng:
+        pool = [t for t in terms if (t.get("agentType") or t.get("agentIdentity") or "").lower() == eng]
+        if not pool:
+            pool = terms
+    else:
+        pool = terms
+    words = {w for w in re.findall(r"[A-Za-z][A-Za-z0-9_-]{2,}", str(hint or "").lower())
+             if w not in {"the", "and", "for", "with", "that", "this", "from", "your", "you", "what", "needs", "waiting", "input"}}
+    if words:
+        for t in sorted(pool, key=lambda x: x.get("lastOutputAt") or 0, reverse=True):
+            hay = ((t.get("title") or "") + " " + (t.get("preview") or "")).lower()
+            if words & set(re.findall(r"[A-Za-z][A-Za-z0-9_-]{2,}", hay)):
+                return t
+    return sorted(pool, key=lambda x: x.get("lastOutputAt") or 0, reverse=True)[0]
 
-    def score(t):
-        seen = set(re.findall(r"\w{5,}", str(t.get("preview") or "").lower()))
-        return (len(words & seen), int(t.get("lastOutputAt") or 0))
-    return max(pool, key=score) if pool else None
 
+def open_orca(path=None, engine="", hint="", binary=ORCA_BIN, terminal="", tab_leaf="", exact=False):
+    """Bring Orca forward and switch to the exact verified terminal when identity is proven.
 
-def open_orca(path=None, engine="", hint="", binary=ORCA_BIN):
-    """Bring Orca forward and, when the session's worktree is known, switch to the terminal that runs it.
-    -> {ok, how: terminal|app, note?, error?}"""
-    try:
-        subprocess.run(["open", "-a", "Orca"], capture_output=True, timeout=10)
-    except (OSError, subprocess.TimeoutExpired):
-        pass
+    If exact routing is requested/provided, never falls back to heuristic terminal picking and never
+    switches an arbitrary terminal.
+    """
+    if terminal or tab_leaf or exact:
+        handle, meta, err = _orca_resolve_terminal_handle(path=path, tab_leaf=tab_leaf, terminal=terminal, binary=binary)
+        if err or not handle:
+            return {"ok": False, "error": err or "exact Orca terminal routing unavailable", "exact": True}
+        _, serr = _orca_run_json(["terminal", "switch", "--terminal", handle], binary=binary)
+        if serr:
+            return {"ok": False, "error": serr, "exact": True, "terminal": handle}
+        return {"ok": True, "how": "terminal", "note": str((meta or {}).get("title") or handle)[:60], "terminal": handle, "exact": True}
+
     if path:
-        out, err = _orca_run(["terminal", "list", "--worktree", "path:" + str(path), "--json"], binary)
-        if not err:
-            try:
-                data = json.loads(out)
-                res = data.get("result", data)
-                terms = res.get("terminals") if isinstance(res, dict) else res
-            except (ValueError, AttributeError):
-                terms = None
-            term = pick_orca_terminal(terms, engine, hint)
-            if term:
-                _, err = _orca_run(["terminal", "switch", "--terminal", term["handle"], "--json"], binary)
-                if not err:
-                    return {"ok": True, "how": "terminal", "note": str(term.get("title") or "")[:60]}
+        try:
+            out, err = _orca_run_json(["terminal", "list", "--worktree", "path:" + str(path)], binary=binary)
+            if err is None and out:
+                res = out.get("result") if isinstance(out, dict) and "result" in out else out
+                if isinstance(res, list):
+                    terms = res
+                else:
+                    terms = res.get("terminals") if isinstance(res, dict) else res
+                term = pick_orca_terminal(terms, engine, hint)
+                if term:
+                    _, err = _orca_run_json(["terminal", "switch", "--terminal", term["handle"]], binary=binary)
+                    if err is None:
+                        return {"ok": True, "how": "terminal", "note": str(term.get("title") or "")[:60], "exact": False}
+        except Exception:
+            pass
     out, err = _orca_run(["open"], binary)
     if err:
         return {"ok": False, "error": err}
-    return {"ok": True, "how": "app", "note": "Orca is open, but its terminal for this session was not found"}
-
+    return {"ok": True, "how": "app", "note": "Orca opened; exact terminal for this session was not verified", "exact": False}
 
 def desktop_groups(root=DESKTOP_DIR, config=DESKTOP_CONFIG):
     """Sidebar groups from the Claude desktop app: CLI session id -> group name. Read-only."""
@@ -1459,30 +1524,105 @@ ASK_RE = activity.ASK_RE
 
 
 
+def _orca_authoritative_state(r):
+    """Authoritative Orca CLI/Navigator state when proven.
+
+    Returns: 'working', 'needs-you' (input/approval needed), 'blocked' (background blocked/paused),
+    or None when not proven. Never infers from absence/age/heuristics.
+    """
+    if not isinstance(r, dict):
+        return None
+    src = str(r.get("source") or "")
+    proven = bool(r.get("_orca_proven"))
+    orca_ctx = proven or src.startswith("orca-cli") or r.get("_orca_cli_merged")
+    st = str(r.get("_orca_state") or "").lower()
+    if not orca_ctx:
+        return None
+    if st in ("waiting", "needs_input", "needs_you", "needs-you", "approval", "human_input", "input", "question", "awaiting_input", "awaiting_approval"):
+        return "needs-you"
+    if st in ("blocked", "paused", "suspended_wait", "rate_limited"):
+        return "blocked"
+    if st in ("working", "running", "active", "busy", "in_progress", "executing", "streaming"):
+        return "working"
+    return None
+
+
+
+
+def _orca_managed_session(r_or_key):
+    """True for Orca CLI/generated session identities that must NOT be routed through CCC."""
+    if isinstance(r_or_key, dict):
+        src = str(r_or_key.get("source") or "")
+        sid = str(r_or_key.get("session_id") or r_or_key.get("sid_raw") or r_or_key.get("sid") or "")
+        eng = str(r_or_key.get("engine") or "")
+        key = str(r_or_key.get("key") or "")
+    else:
+        src = ""; eng = ""; key = str(r_or_key or "")
+        sid = key.partition(":")[2] if ":" in key else key
+    if eng == "orca" or src.startswith("orca-cli") or key.startswith("orca:"):
+        return True
+    if sid.startswith("orcap:") or sid.startswith("orcat:"):
+        return True
+    return False
+
+
+def _orca_verified_terminal_handle(r):
+    """Verified Orca terminal handle for exact routing, or '' when not proven."""
+    if not isinstance(r, dict):
+        return ""
+    h = str(r.get("orca_terminal_handle") or "").strip()
+    if h:
+        return h
+    # Never guess from session_id/path alone.
+    return ""
+
+
+def _orca_verified_tab_leaf(r):
+    if not isinstance(r, dict):
+        return ""
+    tl = str(r.get("orca_tab_leaf") or "").strip()
+    if tl and ":" in tl:
+        return tl
+    tab = r.get("orca_tab_id")
+    leaf = r.get("orca_leaf_id")
+    if tab not in (None, "") and leaf not in (None, ""):
+        return f"{tab}:{leaf}"
+    return ""
+
+
+def _orca_open_route(r):
+    """Safe exact open route for an Orca session row, or (None, reason)."""
+    if not isinstance(r, dict) or not _orca_managed_session(r):
+        return None, "not an Orca session"
+    handle = _orca_verified_terminal_handle(r)
+    tab_leaf = _orca_verified_tab_leaf(r)
+    path = str(r.get("orca_path") or r.get("session_cwd") or r.get("folder_path") or "").strip()
+    if handle:
+        return {"kind": "terminal", "terminal": handle, "path": path, "tab_leaf": tab_leaf, "verified": True}, ""
+    # tab:leaf is a verified identity from Orca records, but switching by it requires resolving a handle.
+    # Do not guess; expose as unresolved-exact identity so callers can attempt a safe resolve.
+    if tab_leaf and path:
+        return {"kind": "tab_leaf", "terminal": "", "path": path, "tab_leaf": tab_leaf, "verified": True}, ""
+    return None, "Orca session identity is not verified enough for exact terminal routing"
+
+
+def _orca_send_route(r):
+    """Safe send route: requires a verified terminal handle. Never target by guess."""
+    route, reason = _orca_open_route(r)
+    if not route:
+        return None, reason or "unsupported for Orca session"
+    handle = route.get("terminal") or ""
+    if not handle:
+        return None, "send is disabled: verified terminal handle is required to avoid sending to the wrong Orca session"
+    return {"kind": "terminal_send", "terminal": handle, "verified": True}, ""
+
+
 def session_state(r, event=None, now=None, dismissed_ts=None):
     """Thin wrapper using activity.state."""
+    auth = _orca_authoritative_state(r)
+    if auth:
+        return auth
     return activity.state(r, event, now or time.time(), running=is_running(r), dismissed_ts=dismissed_ts)[0]
-    # fallback old
-    now = now or time.time()
-    if r.get("needs_approval") or r.get("question_waiting"):
-        return "needs-you"
-    if r.get("source") == "outsourcerer" and r.get("job_status") in ("launching", "running"):
-        return "working"
-    mtime = event.get("mtime") if event and event.get("mtime") is not None else mtime_of(r)
-    age = now - mtime
-    if event and event.get("role") == "assistant" and event.get("kind") == "tool_use" and event.get("tool") in ("AskUserQuestion", "ExitPlanMode") and age < 3 * 86400:
-        return "needs-you"
-    if is_running(r) and (r.get("pending_tool") or r.get("tool_pending") or r.get("pending_tool_use")):
-        return "working"
-    if event and age < 15 * 60:
-        if event.get("role") == "user" or (event.get("role") == "assistant"
-                                           and event.get("kind") in ("tool_use", "thinking")):
-            return "working"
-    if (event and event.get("role") == "assistant" and event.get("kind") == "text"
-            and age < 3 * 86400 and ASK_RE.search(event.get("text") or "")):
-        return "needs-you"
-    return "resting" if age <= 86400 else "dormant"
-
 
 def build_tree(rows, state, window, orca_ws, ccc_base, batch_min=3, now=None, show_hidden=False,
                desktop=None, auto_titles=None, desktop_group=None, always=None, archived_sids=None):
@@ -1515,7 +1655,7 @@ def build_tree(rows, state, window, orca_ws, ccc_base, batch_min=3, now=None, sh
         event = activities.get(id(r))
         return event.get("mtime") if event and event.get("mtime") is not None else mtime_of(r)
 
-    inwin = [r for r in candidates if true_mtime(r) >= cutoff or is_always(r)]
+    inwin = [r for r in candidates if true_mtime(r) >= cutoff or is_always(r) or is_running(r)]
 
     hidden = collections.Counter()
     keep, origins = [], {}
@@ -1624,24 +1764,50 @@ def build_tree(rows, state, window, orca_ws, ccc_base, batch_min=3, now=None, sh
             st_res = session_state(r, act, now, dismissed_ts=dismissed_ts)
             reason_res = ""
             stopped_reason_res = None
+        blocked_reason = ""
+        auth = _orca_authoritative_state(r)
+        if auth:
+            st_res = auth
+            stopped = False
+            stopped_reason_res = ""
+            if auth == "needs-you":
+                reason_res = reason_res or "waiting for your input in Orca"
+            elif auth == "blocked":
+                reason_res = reason_res or "blocked/paused in Orca (background) — not waiting for your input"
+                blocked_reason = reason_res
+            elif auth == "working":
+                reason_res = ""
         needs_reason = reason_res if st_res == "needs-you" else ""
         stopped = bool(stopped_reason_res)
+        live = bool(is_running(r) or (auth in ("working", "needs-you")))
+        needs_you = bool(st_res == "needs-you" or ((r.get("needs_approval") or r.get("question_waiting")) and auth != "blocked"))
+        if auth == "needs-you":
+            needs_you = True
+        if auth == "blocked":
+            needs_you = False
+            live = False
+        orca_managed = _orca_managed_session(r) or _orca_managed_session(item_key)
+        open_route, open_reason = _orca_open_route(r) if orca_managed else (None, "")
+        send_route, send_reason = _orca_send_route(r) if orca_managed else (None, "")
+        can_ccc_open = bool(sid) and engine != "pi" and not orca_managed
+        open_url = (f"{ccc_base}/?ccc_popout=conversation&conv={urllib.parse.quote(sid)}" if can_ccc_open else "")
         return {
             "key": item_key, "sid": sid, "engine": engine,
             "original": clean(original, 140),
             "nick": name,
             "moved": item_key in moved,
             "desktop_group": dgroup(r) or "",
-            "live": is_running(r),
+            "live": live,
             "pinned": bool(state.get("pinned", {}).get(item_key)),
             "notes": len(state.get("notes", {}).get(item_key) or []),
             "last_note": ((state.get("notes", {}).get(item_key) or [{}])[-1].get("text") or "")[:200],
             "triage": tri.get("label") or "",
             "triage_reason": tri.get("reason") or "",
             "triage_by": tri.get("by") or "",
-            "needs_you": bool(st_res == "needs-you" or r.get("needs_approval") or r.get("question_waiting")),
+            "needs_you": needs_you,
             "state": st_res,
             "needs_reason": needs_reason,
+            "blocked_reason": locals().get("blocked_reason", ""),
             "stopped": stopped,
             "stopped_reason": stopped_reason_res or "",
             "mtime": true_mtime(r),
@@ -1652,9 +1818,14 @@ def build_tree(rows, state, window, orca_ws, ccc_base, batch_min=3, now=None, sh
             "group": group, "group_source": gsrc,
             "orca_workspace": ws["name"] if ws else "",
             "orca_path": (ws.get("path") or "") if ws else "",
+            "orca_tab_leaf": r.get("orca_tab_leaf") or _orca_verified_tab_leaf(r),
+            "orca_terminal_handle": _orca_verified_terminal_handle(r),
+            "orca_managed": orca_managed,
+            "orca_open": {"ok": bool(open_route), "route": open_route, "reason": open_reason} if orca_managed else None,
+            "can_send": bool(send_route) if orca_managed else (engine == "pi" or can_ccc_open),
+            "send_reason": send_reason if orca_managed and not send_route else "",
             "sid_raw": sid,
-            "open_url": (f"{ccc_base}/?ccc_popout=conversation&conv={urllib.parse.quote(sid)}"
-                         if engine != "pi" and sid else ""),
+            "open_url": open_url,
             "file": short(r.get("jsonl_path") or ""),
         }
 
@@ -1671,25 +1842,41 @@ def build_tree(rows, state, window, orca_ws, ccc_base, batch_min=3, now=None, sh
         item = base_item(head, key, repo, cwd, wt, ws)
         # compute batch states with activity
         run_states_new = []
+        run_live = []
         for x in runs:
+            auth_x = _orca_authoritative_state(x)
             tri_x = state.get("triage", {}).get(f"{x.get('engine') or 'claude'}:{x.get('session_id')}") or {}
             dismissed_ts_x = tri_x.get('ts') if (tri_x.get('label') == 'dismissed' and tri_x.get('by') == 'you') else None
-            try:
-                stx, _, _ = activity.state(x, activities.get(id(x)), now, running=is_running(x), dismissed_ts=dismissed_ts_x)
-            except Exception:
-                stx = session_state(x, activities.get(id(x)), now, dismissed_ts=dismissed_ts_x)
+            if auth_x:
+                stx = auth_x
+            else:
+                try:
+                    stx, _, _ = activity.state(x, activities.get(id(x)), now, running=is_running(x), dismissed_ts=dismissed_ts_x)
+                except Exception:
+                    stx = session_state(x, activities.get(id(x)), now, dismissed_ts=dismissed_ts_x)
             run_states_new.append(stx)
+            run_live.append(bool(is_running(x) or auth_x in ("working", "needs-you")))
+        def _run_open_url(x):
+            sid_x = str(x.get('session_id') or '')
+            if _orca_managed_session(x) or sid_x.startswith(('orcap:', 'orcat:')):
+                return ''
+            eng_x = x.get('engine') or ''
+            if eng_x == 'pi' or not sid_x:
+                return ''
+            return f"{ccc_base}/?ccc_popout=conversation&conv={urllib.parse.quote(sid_x)}"
         item.update({
             "original": clean(head.get("first_message"), 140),
             "batch": len(runs),
-            "live": any(is_running(x) for x in runs),
+            "live": any(run_live),
+            "needs_you": ("needs-you" in run_states_new) or item.get("needs_you"),
             "state": ("needs-you" if "needs-you" in run_states_new else
-                      "working" if "working" in run_states_new else item["state"]),
+                      "working" if "working" in run_states_new else
+                      "blocked" if "blocked" in run_states_new else item["state"]),
             "cost": sum(float(x.get("cost_usd") or 0) for x in runs),
             "runs": [{"sid": str(x.get("session_id")), "engine": x.get("engine") or "",
-                      "mtime": true_mtime(x), "live": is_running(x),
+                      "mtime": true_mtime(x), "live": run_live[i] if i < len(run_live) else is_running(x),
                       "state": run_states_new[i] if i < len(run_states_new) else session_state(x, activities.get(id(x)), now),
-                      "open_url": f"{ccc_base}/?ccc_popout=conversation&conv={urllib.parse.quote(str(x.get('session_id')))}"}
+                      "open_url": _run_open_url(x)}
                      for i,x in enumerate(runs[:50])],
         })
         repo["items"].append(item)
@@ -1712,6 +1899,9 @@ def build_tree(rows, state, window, orca_ws, ccc_base, batch_min=3, now=None, sh
                 live_items.add("%s:%s" % (run.get("engine"), run.get("sid")))
     resurface = []
     for k in hmap:
+        # Respect hidden user choices: do not auto-resurface hidden new Orca-managed entries.
+        if str(k).startswith("orca:"):
+            continue
         if k.startswith("r:"):
             if k[2:] in live_repos:
                 resurface.append(k)
@@ -2043,13 +2233,44 @@ class App:
         return out
 
     def deliver(self, session_key, text):
-        """Send text into an agent session: Pi by resuming it, everything else through CCC. -> short status."""
-        engine, _, sid = str(session_key or "").partition(":")
+        """Send text into an agent session. Orca-generated IDs never go to CCC.
+
+        For Orca CLI sessions, only exact safe terminal routing via a verified terminal handle is allowed.
+        """
+        key = str(session_key or "")
+        engine, _, sid = key.partition(":")
         if not sid:
             return "no-session"
         if engine == "pi":
             r = pi_run.send(self.args.pi_dir, sid, text)
             return "sent" if r.get("ok") else "failed: " + str(r.get("error"))
+        if engine == "orca" or _orca_managed_session(key) or sid.startswith(("orcap:", "orcat:")):
+            try:
+                t = self.tree("all", True)
+                it = next((i for repo in t.get("repos") or [] for g in repo.get("groups") or [] for i in g.get("items") or [] if i.get("key") == key or i.get("sid_raw") == sid or i.get("sid") == sid), None)
+            except Exception:
+                it = None
+            route, reason = _orca_send_route(it) if it else (None, "Orca session not found for safe send routing")
+            if not route:
+                return "unsupported: " + (reason or "send is not supported for this Orca session without verified exact terminal identity")
+            handle = route.get("terminal") or ""
+            if not handle:
+                return "unsupported: verified terminal handle required"
+            try:
+                out, err = _orca_run_json(["terminal", "send", "--terminal", handle, "--text", str(text), "--enter"], binary=ORCA_BIN, timeout=20)
+            except Exception as e:
+                return "failed: %s" % e
+            if err:
+                return "failed: " + str(err)
+            if isinstance(out, dict):
+                res = out.get("result") if "result" in out else out
+                if isinstance(res, dict):
+                    if res.get("ok") is False or res.get("error"):
+                        return "failed: " + str(res.get("error") or "orca terminal send rejected")
+                    for k in ("accepted", "submitted", "turnStarted", "queued", "inputAccepted", "ok"):
+                        if res.get(k) is True:
+                            return "sent"
+            return "sent"
         if self.moved(sid):
             return "moved"
         try:
@@ -2286,8 +2507,105 @@ class App:
         prows, pi_meta = pi_sessions(self.args.pi_dir)
         orows, o_meta = sources.outsourcerer_jobs()
         vrows, v_meta = sources.vm251_agents()
+        ocrows, oc_meta = sources.orca_cli_agents()
         ws, orca_meta = orca.load_workspaces(self.args.orca_dir)
-        t = build_tree(rows + prows + orows + vrows, self.state.snapshot(), window, ws, self.ccc.base,
+        # Reconcile Orca CLI live sessions with existing rows to avoid duplicates.
+        # Only merge/dedup on robust identity (tabId:leafId, paneKey, terminal handle, known legacy IDs).
+        if ocrows:
+            def orca_row_ids(row):
+                ids = set()
+                if not isinstance(row, dict):
+                    return ids
+                tl = str(row.get("orca_tab_leaf") or "").strip()
+                if not tl:
+                    tab = row.get("orca_tab_id") or row.get("tabId") or row.get("tab_id")
+                    leaf = row.get("orca_leaf_id") or row.get("leafId") or row.get("leaf_id")
+                    if tab is not None and leaf is not None and str(tab) != "" and str(leaf) != "":
+                        tl = f"{tab}:{leaf}"
+                if tl:
+                    ids.add("tl:" + tl)
+                for k in ("orca_pane_key", "paneKey", "orca_terminal_handle", "handle", "ptyId"):
+                    v = row.get(k)
+                    if v:
+                        ids.add(k.lower() + ":" + str(v))
+                sid = str(row.get("session_id") or "")
+                if sid:
+                    ids.add("sid:" + sid)
+                    # legacy orca terminal ids may embed tab/leaf-ish tails
+                    if sid.startswith("orcat:") and ":" in sid[6:]:
+                        ids.add("orcat-sid:" + sid)
+                return ids
+
+            # Dedup ocrows among themselves (prefer authoritative agent rows over terminal duplicates).
+            deduped_oc = []
+            seen_ids = {}
+            for oc in ocrows:
+                ids = orca_row_ids(oc)
+                dup_i = None
+                for oid in ids:
+                    if oid in seen_ids:
+                        dup_i = seen_ids[oid]
+                        break
+                if dup_i is None:
+                    seen_ids.update({oid: len(deduped_oc) for oid in ids})
+                    deduped_oc.append(oc)
+                    continue
+                prev = deduped_oc[dup_i]
+                prev_agent = str(prev.get("source") or "") == "orca-cli"
+                cur_agent = str(oc.get("source") or "") == "orca-cli"
+                if cur_agent and not prev_agent:
+                    deduped_oc[dup_i] = oc
+                    seen_ids.update({oid: dup_i for oid in ids})
+            ocrows = deduped_oc
+
+            existing_rows = rows + prows + orows + vrows
+            reconciled = []
+            used_oc = set()
+            for r in existing_rows:
+                matched = False
+                r_ids = orca_row_ids(r)
+                r_cwd = str(r.get("session_cwd") or r.get("folder_path") or "").rstrip("/")
+                for i, oc in enumerate(ocrows):
+                    if i in used_oc:
+                        continue
+                    oc_ids = orca_row_ids(oc)
+                    oc_cwd = str(oc.get("session_cwd") or oc.get("folder_path") or "").rstrip("/")
+                    trustworthy = bool(r_ids and oc_ids and (r_ids & oc_ids))
+                    if not trustworthy and r_cwd and oc_cwd and (r_cwd == oc_cwd or r_cwd.startswith(oc_cwd + "/") or oc_cwd.startswith(r_cwd + "/")):
+                        # same path alone is never enough to conflate different agents/terminals
+                        trustworthy = False
+                    if trustworthy and not matched:
+                        merged = dict(r)
+                        # Authoritative Orca proven state should win for live working/waiting propagation.
+                        if oc.get("_orca_proven") or str(oc.get("source") or "").startswith("orca-cli"):
+                            for k in ("_orca_state", "_orca_proven", "orca_tab_leaf", "orca_tab_id", "orca_leaf_id",
+                                      "orca_pane_key", "orca_terminal_handle", "orca_agent_type", "orca_worktree_id", "source"):
+                                if oc.get(k) not in (None, ""):
+                                    merged[k] = oc.get(k)
+                            merged["is_live"] = bool(oc.get("is_live")) or bool(merged.get("is_live"))
+                            merged["live"] = bool(oc.get("live")) or bool(merged.get("live"))
+                        else:
+                            merged["is_live"] = merged.get("is_live") or oc.get("is_live")
+                            merged["live"] = merged.get("live") or oc.get("live")
+                        if oc.get("modified") and float(oc.get("modified") or 0) > float(merged.get("modified") or 0):
+                            merged["modified"] = oc.get("modified")
+                        if not merged.get("git_branch") and oc.get("git_branch"):
+                            merged["git_branch"] = oc.get("git_branch")
+                        merged["_orca_cli_merged"] = True
+                        reconciled.append(merged)
+                        used_oc.add(i)
+                        matched = True
+                        break
+                if not matched:
+                    reconciled.append(r)
+            # Add unmerged orca cli rows (these already passed proven-state/dedup filters in sources.py).
+            for i, oc in enumerate(ocrows):
+                if i not in used_oc:
+                    reconciled.append(oc)
+            all_rows = reconciled
+        else:
+            all_rows = rows + prows + orows + vrows
+        t = build_tree(all_rows, self.state.snapshot(), window, ws, self.ccc.base,
                        show_hidden=show_hidden, desktop=desktop_titles(), auto_titles=titler_titles(),
                        desktop_group=desktop_groups(), always=self.always_keys(),
                        archived_sids=desktop_archived())
@@ -2298,7 +2616,7 @@ class App:
         if t.get("resurface") and RESURFACE:
             self.state.set_hidden(t["resurface"], False)
         t["sources"] = {"ccc": dict(ccc_meta, base=self.ccc.base), "pi": pi_meta, "orca": orca_meta,
-                        "outsourcerer": o_meta, "vm251": v_meta}
+                        "outsourcerer": o_meta, "vm251": v_meta, "orca_cli": oc_meta}
         t["generated_at"] = time.time()
         return t
 
@@ -3079,6 +3397,14 @@ class Handler(BaseHTTPRequestHandler):
             if self.app.state.snapshot().get("copilot") == "codex:" + sid:
                 result = queue_codex_message(sid, str(b.get("text") or ""))
                 return self._send(200 if result["ok"] else 400, result)
+            # Orca-generated/Orca CLI session IDs must never be sent through CCC.
+            if sid.startswith(("orcap:", "orcat:")) or str(b.get("engine") or "") == "orca":
+                key = str(b.get("key") or ("orca:" + sid))
+                status = self.app.deliver(key, str(b.get("text") or ""))
+                if status == "sent":
+                    return self._send(200, {"ok": True, "status": status})
+                code = 409 if status.startswith("unsupported") else 502
+                return self._send(code, {"ok": False, "error": status})
             if self.app.moved(sid):
                 return self._send(409, self.app.moved_reply(sid, str(b.get("text") or "")))
             return self._proxy(raw)
@@ -3108,7 +3434,24 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(403, {"error": "only from the Mac itself"})
             if str(body.get("id") or "") != "orca":
                 return self._send(400, {"error": "only Orca is launched here; Claude and Codex open through their own links"})
-            res = open_orca(str(body.get("path") or "") or None, str(body.get("engine") or ""), str(body.get("hint") or "")[:400])
+            key = str(body.get("key") or body.get("session") or "")
+            terminal = str(body.get("terminal") or body.get("orca_terminal_handle") or "")
+            tab_leaf = str(body.get("tab_leaf") or body.get("orca_tab_leaf") or "")
+            exact = bool(body.get("exact")) or bool(terminal or tab_leaf) or key.startswith("orca:")
+            if key.startswith("orca:") and not (terminal and tab_leaf is not None):
+                try:
+                    t = self.app.tree("all", True); it = next((i for repo in t.get("repos") or [] for g in repo.get("groups") or [] for i in g.get("items") or [] if i.get("key") == key), None)
+                except Exception:
+                    it = None
+                if it and not terminal:
+                    terminal = str(it.get("orca_terminal_handle") or "")
+                if it and not tab_leaf:
+                    tab_leaf = str(it.get("orca_tab_leaf") or "")
+                if _orca_managed_session(it or {"key": key, "engine": "orca"}) and not terminal and not tab_leaf:
+                    return self._send(409, {"ok": False, "error": "Orca session has no verified exact terminal identity; refusing to open an arbitrary terminal"})
+                exact = True
+            res = open_orca(str(body.get("path") or "") or None, str(body.get("engine") or ""), str(body.get("hint") or "")[:400],
+                            terminal=terminal, tab_leaf=tab_leaf, exact=exact)
             return self._send(200 if res.get("ok") else 502, res)
         elif p == "/api/brief/refresh":
             return self._send(200, self.app.brief_refresh(str(body.get("key") or ""), bool(body.get("rename"))))
