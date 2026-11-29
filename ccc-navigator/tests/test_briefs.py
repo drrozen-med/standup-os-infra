@@ -99,3 +99,25 @@ def test_daily_account_marks_only_current_asks_as_waiting(monkeypatch):
         out = briefs.digest(db=db)
         assert out["projects"][0]["done"] == ["Ads paused"] and out["projects"][0]["waiting"] == ["Merge the login fix"]
         assert briefs.refresh_digests(db, now) == 0     # nothing new since the account was written
+
+
+def test_context_bullets_shapes_the_model_reply(monkeypatch):
+    msgs = [("user", "make the checkout faster"), ("assistant", "done, deployed")]
+    assert briefs.context_bullets([]) is None
+    assert briefs.context_bullets(msgs) is None   # NAV_LLM=off: no provider, no bullets
+    monkeypatch.setattr(briefs.llm, "complete",
+                        lambda *a, **k: ("fake", '{"bullets": ["Checkout is faster for buyers.", "", "Deployed and live.", 7]}'))
+    out = briefs.context_bullets(msgs)
+    assert out["provider"] == "fake"
+    assert out["bullets"] == ["Checkout is faster for buyers.", "Deployed and live.", "7"]
+    monkeypatch.setattr(briefs.llm, "complete", lambda *a, **k: ("fake", '{"bullets": "not a list"}'))
+    assert briefs.context_bullets(msgs) is None
+
+
+def test_context_snippet_strips_secrets_and_bounds_size():
+    msgs = [("user", "fix login"), ("assistant", "token sk-abcdefghijklmnopqrstuvwx used")] + \
+           [("assistant", "x" * 2000)] * 20
+    snip = briefs.build_context_snippet(msgs)
+    assert "sk-" not in snip
+    assert len(snip) <= 12000
+    assert "fix login" in snip

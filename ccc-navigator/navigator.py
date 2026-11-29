@@ -2390,6 +2390,39 @@ class App:
     HOOK_GAP = 90      # seconds: at most one model summary per session from hooks in this window
     HOOK_SETTLE = 5    # seconds: let the transcript and CCC catch up before reading it
 
+    CONTEXT_TTL = 120  # seconds: reuse the last bullets when the button is pressed again soon
+
+    def context_brief(self, key, force=False):
+        """'Get me into context': 3-6 PM-style bullets about this session, ready to read aloud.
+
+        Reads the transcript the navigator already has; the agent itself is never
+        interrupted. Cached briefly per session so repeat presses are instant and free.
+        """
+        if not briefs.llm.enabled():
+            return {"ok": False, "error": "no model key (see llm.py)"}
+        item = next((i for i in nav.flatten_tree(self.tree("all", True)) if i.get("key") == key), None)
+        if item is None:
+            return {"ok": False, "error": "unknown session"}
+        now = time.time()
+        cache = getattr(self, "_context_cache", None)
+        if cache is None:
+            cache = self._context_cache = {}
+        hit = cache.get(key)
+        if hit and not force and now - hit["at"] < self.CONTEXT_TTL and hit.get("mtime") == (item.get("mtime") or 0):
+            return dict(hit["res"], cached=True)
+        client = nav.NavigatorClient("http://127.0.0.1:%d" % self.args.port)
+        try:
+            messages = nav.flatten_events(nav.fetch_events(client, item.get("sid") or "", item.get("engine") or ""))
+        except nav.NavError as e:
+            return {"ok": False, "error": str(e)[:200]}
+        out = briefs.context_bullets(messages)
+        if not out:
+            return {"ok": False, "error": "the model did not answer, try again in a minute"}
+        say = voice.spoken("\n".join(out["bullets"]), limit=1400)
+        res = {"ok": True, "bullets": out["bullets"], "provider": out["provider"], "say": say}
+        cache[key] = {"at": now, "mtime": item.get("mtime") or 0, "res": res}
+        return res
+
     def hook(self, payload):
         """A Claude Code hook fired (turn or session ended): log it now, refresh that session's brief soon."""
         db = briefs.connect()
@@ -3292,6 +3325,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, briefs.digest(day or None))
             except briefs.sqlite3.Error as e:
                 return self._send(400, {"error": str(e)})
+        if u.path == "/api/context":
+            q = urllib.parse.parse_qs(u.query)
+            key = (q.get("session") or [""])[0]
+            if not key:
+                return self._send(400, {"error": "session required"})
+            return self._send(200, self.app.context_brief(key, force=(q.get("force") or [""])[0] == "1"))
         if u.path in ("/api/brief", "/api/log"):
             q = urllib.parse.parse_qs(u.query)
             one = lambda k: (q.get(k) or [""])[0]

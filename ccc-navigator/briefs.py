@@ -74,6 +74,15 @@ DIGEST_PROMPT = (
     "Each item at most 14 words, plain language, no duplicates, empty list when nothing fits.\n\n"
 )
 
+CONTEXT_PROMPT = (
+    'From this agent conversation, return JSON {"bullets": ["...", "..."]}.\n'
+    "Give 3 to 6 bullets that put the founder back in context, in order: what this work is for, "
+    "what has been achieved so far, what is happening right now, and what is needed from him "
+    "(only if something is actually waiting on him). Each bullet one sentence, at most 20 words, "
+    "written to be read aloud. Use only facts in the text; never invent progress or next steps.\n\n"
+    "Conversation excerpt:\n"
+)
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions(
   key TEXT PRIMARY KEY, project TEXT, grp TEXT, engine TEXT, title TEXT, about TEXT, now TEXT,
@@ -275,6 +284,33 @@ def build_snippet(messages):
     for role, text in messages[-RECENT_COUNT:]:
         parts.append(role.upper() + ":\n" + text[:RECENT_LIMIT])
     return llm.strip_secrets("\n\n".join(parts))
+
+
+def build_context_snippet(messages):
+    """Wider window than build_snippet: the ask, more of the recent work, secret-stripped."""
+    parts = []
+    first = next((t for r, t in messages if r == "user" and not t.lstrip().startswith(("<", "/", "Caveat:"))), "")
+    if first:
+        parts.append("USER (first message):\n" + first[:1200])
+    for role, text in messages[-14:]:
+        parts.append(role.upper() + ":\n" + text[:900])
+    return llm.strip_secrets("\n\n".join(parts))[-12000:]
+
+
+def context_bullets(messages):
+    """{\"bullets\": [...], \"provider\": name} in plain PM language, or None."""
+    if not messages:
+        return None
+    res = llm.complete(CONTEXT_PROMPT + build_context_snippet(messages), system=SYSTEM, max_tokens=400, as_json=True)
+    if not res:
+        return None
+    data = llm.parse_json(res[1])
+    raw = data.get("bullets")
+    if not isinstance(raw, list):
+        return None
+    bullets = [_clean(b, 24) for b in raw if str(b or "").strip()]
+    bullets = [b for b in bullets if b][:6]
+    return {"bullets": bullets, "provider": res[0]} if bullets else None
 
 
 def _clean(s, words):
