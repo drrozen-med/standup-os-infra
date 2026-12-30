@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.standup-os.free-models-retest</string>
+  <key>ProgramArguments</key><array><string>/bin/sh</string><string>-c</string><string>cd &quot;__REPO__&quot; &amp;&amp; /opt/homebrew/bin/python3 registry/free_models.py probe --smoke --all &amp;&amp; { /opt/homebrew/bin/python3 registry/free_models.py skill-list; true; } &amp;&amp; /opt/homebrew/bin/doppler run --project shared-marketing --config prd -- /opt/homebrew/bin/python3 registry/free_models.py publish</string></array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/Users/urirozen_m4/.nvm/versions/node/v22.22.0/bin:/Users/urirozen_m4/.opencode/bin:/usr/bin:/bin</string></dict>
+  <key>StartCalendarInterval</key><dict><key>Weekday</key><integer>0</integer><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict><key>RunAtLoad</key><false/>
+  <key>StandardOutPath</key><string>/tmp/free-models-retest.log</string><key>StandardErrorPath</key><string>/tmp/free-models-retest.log</string>
+</dict></plist>

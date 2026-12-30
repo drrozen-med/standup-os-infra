@@ -26,7 +26,7 @@ A model must finish a real multi-step job: read a small broken project, run its 
 checks the result itself. A one-line reply, a catalog listing, an agent's success report or a pass older than 14 days does not count.
 Candidates run only inside the macOS sandbox runner of the `free-models` skill (`~/.claude/skills/free-models/free-run`, or
 `FREE_MODELS_RUNNER`); without it the test is skipped. The fence has no logins, so models that need one (`opencode-go/...`, `openrouter/...`)
-and Pi-only models cannot be proven this way and stay `unverified`. The scheduled probe does not run the test: run `probe --smoke` to renew it.
+and Pi-only models cannot be proven this way and stay `unverified`. The 6-hourly probe does not run the test. A weekly job (Sunday 10:00) runs `probe --smoke --all`, writes the 4 best passing models\nto the skill's `models.txt` (`skill-list`; left as it was if nothing passes) and publishes.
 
 ## Run
 
