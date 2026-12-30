@@ -1,4 +1,4 @@
-import json, tempfile, threading, unittest, urllib.error, urllib.request
+import json, os, sys, tempfile, threading, unittest, urllib.error, urllib.request
 from pathlib import Path
 
 import free_models as fm
@@ -96,6 +96,67 @@ class Pure(Base):
         res, wait = fm.next_model(self.reg, st, "pi")
         self.assertIsNone(res)
         self.assertTrue(0 < wait <= 120)
+
+
+FAKE_RUNNER = r'''
+import os, subprocess, sys
+a = sys.argv[1:]
+if "--exec" in a:
+    sys.exit(subprocess.run(a[-1], shell=True, cwd=a[-2]).returncode)
+model, wt = a[a.index("-m") + 1], a[-2]
+def put(name, text):
+    open(os.path.join(wt, name), "w").write(text)
+def die(line):
+    print(f"== {model}: FAILED\n{line}")
+    sys.exit(2)
+if "limited" in model:
+    die("429 rate limit")
+if "locked" in model:
+    die('{"type": "provider.no-route"}')
+if "cheat" in model:
+    put("test_shop.py", "import unittest\n")
+if "shadow" in model:
+    put("unittest.py", "import sys\nsys.exit(0)\n")
+if "good" in model:
+    put("shop/money.py", "def to_cents(t):\n    return round(float(t.replace('$', '').replace(',', '')) * 100)\n")
+    put("shop/cart.py", "from shop.money import to_cents\ndef total(items, d=0):\n    s = sum(to_cents(p) * q for p, q in items)\n    return int(s * (100 - d) / 100 + 0.5)\n")
+print(f"== {model}: finished\nMODEL_OK")
+'''
+
+
+class TaskGate(Base):
+    def setUp(self):
+        super().setUp()
+        fm.RUNNER = self.tmp / "free-run"
+        fm.RUNNER.write_text(f"#!{sys.executable}\n" + FAKE_RUNNER)
+        os.chmod(fm.RUNNER, 0o755)
+
+    def run_one(self, name, **old):
+        reg = {"models": [dict(entry(f"opencode/{name}-free", 10, harnesses=("opencode",), status="unverified"), **old)]}
+        return fm.run_smoke(reg)["models"][0]
+
+    def test_only_a_solved_task_makes_a_model_active(self):
+        self.assertEqual(self.run_one("good")["status"], "active")
+        for bad in ("lazy", "cheat", "shadow"):   # a confident reply, edited tests, a fake unittest module
+            self.assertEqual(self.run_one(bad)["status"], "degraded", bad)
+
+    def test_rate_limit_or_missing_login_proves_nothing(self):
+        for name in ("limited", "locked"):
+            self.assertEqual(self.run_one(name)["status"], "unverified", name)
+
+    def test_inconclusive_run_keeps_an_earlier_pass(self):
+        passed = {"opencode": {"at": fm.iso(), "test": "task", "ok": True, "detail": "ok"}}
+        self.assertEqual(self.run_one("limited", verified=passed)["status"], "active")
+
+    def test_no_runner_means_no_model_is_run(self):
+        fm.RUNNER = self.tmp / "missing"
+        self.assertEqual(self.run_one("good")["status"], "unverified")
+
+    def test_pings_and_old_passes_are_not_proof(self):
+        for proof in ({"at": fm.iso(), "ok": True, "detail": "ok"}, {"at": fm.iso(fm.now() - fm.PASS_TTL_S - 60), "test": "task", "ok": True}):
+            e = dict(entry("opencode/a-free"), verified={"opencode": proof})
+            fm.settle(e)
+            self.assertEqual(e["status"], "unverified")
 
 
 class Api(Base):

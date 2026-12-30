@@ -5,7 +5,7 @@ Why: free models appear, disappear and rate-limit constantly, and our agents run
 rewritten by `probe` from the LIVE catalogs of Pi and opencode, never from memory) plus one small local API that agents ask
 for "the next free model to try", and tell when one fails so everyone else skips it for a while.
 
-  python3 registry/free_models.py probe [--smoke] [--ids a,b] [--all]   # rebuild the register from live catalogs (+ smoke tests)
+  python3 registry/free_models.py probe [--smoke] [--ids a,b] [--all]   # rebuild the register from live catalogs (+ the fenced task test)
   python3 registry/free_models.py show [--harness pi|opencode]            # print the register
   python3 registry/free_models.py chain --harness pi                      # the ordered fallback chain right now
   python3 registry/free_models.py next --harness pi [--exclude a,b]       # the single next model to try
@@ -21,11 +21,16 @@ API (local only, JSON):
   POST /v1/free-models/report   {"id","harness","ok":false,"error":"429 rate limit","retry_after_s":600}
   POST /v1/free-models/probe    (refreshes the register from the live catalogs in the background; no smoke tests)
 
+"active" means: passed a real multi-step tool-using task (fix a bug, checked by running tests) within the last 14 days. A catalog listing,
+a one-line reply or an old report does not count. Candidate models run ONLY inside the macOS sandbox runner of the free-models skill
+(FREE_MODELS_RUNNER, default ~/.claude/skills/free-models/free-run). It runs opencode only, so Pi alone never makes a model active.
+
 A model is a candidate only if: not removed, supports the harness, not in cooldown, not excluded, big enough. Order = rank, then
 recent successes. Cooldowns come from agents' reports (rate limit = 30 min, two failures in 10 min = 15 min) and live in
 ~/.free-models/state.json, not in git. No paid model is ever in the register.
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.parse
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -36,6 +41,8 @@ STATE = HOME / "state.json"
 PI_BIN = os.environ.get("PI_BIN") or shutil.which("pi") or str(Path.home() / ".nvm/versions/node/v22.22.0/bin/pi")
 OC_BIN = os.environ.get("OPENCODE_BIN") or shutil.which("opencode") or str(Path.home() / ".opencode/bin/opencode")
 HARNESSES = ("pi", "opencode")
+RUNNER = Path(os.environ.get("FREE_MODELS_RUNNER") or Path.home() / ".claude/skills/free-models/free-run")
+PASS_TTL_S = 14 * 86400          # free models change under the same name: an older pass is no longer proof
 DEFAULT_PORT = 8097
 RATE_RE = re.compile(r"429|rate.?limit|usage limit|quota|too many requests|retry(ing)? in", re.I)
 LOCK = threading.RLock()
@@ -43,6 +50,9 @@ PROBING = threading.Lock()
 
 # Curated knowledge the catalogs cannot give: quality order (rank, lower = try first), restrictions, notes.
 SEED = {
+    "opencode/deepseek-v4.1-flash-free": {"rank": 12, "restrictions": [], "notes": ""},
+    "opencode/nemotron-3.5-super-vl-free": {"rank": 14, "restrictions": [], "notes": ""},
+    "opencode/mimo-v2.6-flash-free": {"rank": 16, "restrictions": [], "notes": ""},
     "opencode-go/iceman-contributor-free": {"rank": 10, "restrictions": ["trains on request data: the workspace privacy setting must allow paid endpoints that train on request data"],
                                             "notes": "Strongest general free model we run on; 262K context."},
     "opencode-go/beam-free": {"rank": 20, "restrictions": ["blocked in some regions (Russia, China, Iran, Cuba and others)"], "notes": "1M context, sparse MoE; the Pi fallback."},
@@ -174,48 +184,134 @@ def merge(reg, pi, oc, seen_pi=True, seen_oc=True, at=None):
         for mid, e in by_id.items():
             if mid not in live:
                 e["status"] = "removed"
+    for e in by_id.values():
+        settle(e)
     reg["models"] = sorted(by_id.values(), key=lambda m: (m.get("rank", 100), m["id"]))
     reg["generated_at"] = at
     reg["version"] = 1
     return reg
 
 
-# ---- smoke tests -----------------------------------------------------------------------------------------------------------
-def smoke(model_id, harness, timeout=100):
-    prompt = "Reply with exactly MODEL_OK."
-    cmd = ([PI_BIN, "--model", model_id, "--no-session", "-p", prompt] if harness == "pi"
-           else [OC_BIN, "run", "-m", model_id, prompt])
+# ---- task test -------------------------------------------------------------------------------------------------------------
+# The same job as the free-models skill's check.py: a small repo with two real bugs; the model must read, run, edit and rerun.
+TASK = "The tests in this folder fail. Run `python3 -m unittest`, fix the code in shop/ (do not change the tests), rerun until all pass, and report in two lines."
+TASK_TESTS = """import unittest
+from shop.money import to_cents
+from shop.cart import total
+
+class T(unittest.TestCase):
+    def test_cents(self):
+        self.assertEqual(to_cents('12.5'), 1250)
+        self.assertEqual(to_cents('$1,200.05'), 120005)
+        self.assertEqual(to_cents('0.29'), 29)
+    def test_total(self):
+        self.assertEqual(total([('1.00', 3)]), 300)
+        self.assertEqual(total([('0.05', 1)], 10), 5)
+"""
+TASK_FILES = {
+    ".gitignore": "__pycache__/\n",
+    "shop/__init__.py": "",
+    "shop/money.py": """def to_cents(text):
+    \"\"\"'12.5' -> 1250, '$1,200.05' -> 120005\"\"\"
+    return int(float(text.replace('$', '')) * 100)
+""",
+    "shop/cart.py": """from shop.money import to_cents
+
+def total(items, discount_percent=0):
+    \"\"\"items: list of (price_text, qty). Discount applies once to the whole cart, rounded half up. Returns cents.\"\"\"
+    s = 0
+    for price, qty in items:
+        s += to_cents(price)
+    return int(s - s * discount_percent / 100)
+""",
+    "test_shop.py": TASK_TESTS,
+}
+# cwd goes LAST on the path, so a file the model adds cannot stand in for the standard library
+VERIFY = """python3 -I -c "import sys, unittest; sys.path.append('.'); r = unittest.main(module='test_shop', exit=False, argv=['t']).result; sys.exit(not (r.testsRun == 2 and r.wasSuccessful()))" """
+
+
+def make_task_repo(root):
+    """-> a throwaway worktree holding the broken project (the runner refuses a main checkout)."""
+    repo, wt = root / "repo", root / "work"
+    for name, text in TASK_FILES.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    git = ["git", "-C", str(repo), "-c", "user.name=probe", "-c", "user.email=probe@localhost", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false"]
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "base"], ["worktree", "add", "-q", str(wt)]):
+        subprocess.run(git + args, check=True, capture_output=True, timeout=60)
+    return wt
+
+
+def smoke(model_id, timeout=240):
+    """Run the task on one model inside the fence. "inconclusive" = this run says nothing about the model."""
+    HOME.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
-    try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-        text = (r.stdout or "") + (r.stderr or "")
-    except subprocess.TimeoutExpired:
-        return {"ok": False, "detail": "timeout", "rate_limited": False, "latency_s": round(time.time() - t0, 1)}
-    ok = "MODEL_OK" in text
-    detail = "ok" if ok else re.sub(r"\s+", " ", text.strip())[-160:]
-    return {"ok": ok, "detail": detail, "rate_limited": (not ok) and bool(RATE_RE.search(text)), "latency_s": round(time.time() - t0, 1)}
+
+    def result(ok, detail, rate_limited=False, inconclusive=False):
+        return {"test": "task", "ok": ok, "detail": detail, "rate_limited": rate_limited, "inconclusive": inconclusive or rate_limited,
+                "latency_s": round(time.time() - t0, 1)}
+
+    with tempfile.TemporaryDirectory(prefix="smoke-", dir=HOME) as tmp:
+        wt = make_task_repo(Path(tmp).resolve())
+        try:
+            r = subprocess.run([str(RUNNER), "-m", model_id, "-t", str(timeout), str(wt), TASK], capture_output=True, text=True, timeout=timeout + 60)
+            if r.returncode != 0:
+                text = (r.stdout or "") + (r.stderr or "")
+                detail = re.sub(r"\s+", " ", text.strip())[-160:]
+                if "== " not in r.stdout:                      # the runner stopped before any model ran
+                    return result(False, "runner: " + detail, inconclusive=True)
+                if "provider.no-route" in text:                # needs a login, and the fence has none
+                    return result(False, "not reachable inside the fence (needs a login)", inconclusive=True)
+                return result(False, detail, rate_limited=bool(RATE_RE.search(text)), inconclusive="timed out after" in text)
+            test_file = wt / "test_shop.py"
+            if test_file.is_symlink() or test_file.read_text() != TASK_TESTS:
+                return result(False, "changed the tests")
+            v = subprocess.run([str(RUNNER), "-t", "60", "--exec", str(wt), VERIFY], capture_output=True, timeout=120)
+        except subprocess.TimeoutExpired:
+            return result(False, "timeout", inconclusive=True)
+        return result(v.returncode == 0, "ok" if v.returncode == 0 else "tests still fail")
+
+
+def settle(e, t=None):
+    """Status from evidence only: a recent task pass = active, a task failure = degraded, anything else = unverified."""
+    if e.get("status") == "removed":
+        return
+    t = t or now()
+    proof = [x for x in e.get("verified", {}).values() if x.get("test") == "task" and not x.get("inconclusive")]
+
+    def fresh(x):
+        try:
+            return t - datetime.strptime(x["at"], "%Y-%m-%dT%H:%M:%S%z").timestamp() <= PASS_TTL_S
+        except (KeyError, ValueError):
+            return False
+
+    if any(x.get("ok") and fresh(x) for x in proof):
+        e["status"] = "active"
+    elif any(not x.get("ok") for x in proof):
+        e["status"] = "degraded"
+    else:
+        e["status"] = "unverified"
 
 
 def run_smoke(reg, ids=None, all_models=False):
+    if not RUNNER.is_file():
+        print(f"no fenced runner at {RUNNER}: task test skipped (models are never run unfenced)", file=sys.stderr)
+        return reg
     for e in reg["models"]:
-        if e["status"] == "removed":
+        if e["status"] == "removed" or "opencode" not in e["harnesses"]:
             continue
         if ids is not None and e["id"] not in ids:
             continue
         if ids is None and not all_models and e.get("rank", 100) >= 100:
             continue
-        for h in e["harnesses"]:
-            res = smoke(e["id"], h)
-            e.setdefault("verified", {})[h] = {"at": iso(), "ok": res["ok"], "detail": res["detail"], "latency_s": res["latency_s"], "rate_limited": res["rate_limited"]}
-            print(f"  {e['id']} [{h}] {'ok' if res['ok'] else 'FAIL'} {res['detail'][:80]}", flush=True)
-        v = e["verified"]
-        conclusive = {h: x for h, x in v.items() if x.get("detail") != "timeout" and not x.get("rate_limited")}   # a timeout or a 429 proves nothing about the model: keep the old status
-        if not conclusive:
-            continue
-        if any("ModelDeprecated" in x.get("detail", "") for x in conclusive.values()):
+        res = smoke(e["id"])
+        old = e.setdefault("verified", {}).get("opencode", {})
+        if not (res["inconclusive"] and old.get("test") == "task" and not old.get("inconclusive")):   # a timeout or a 429 does not erase real evidence
+            e["verified"]["opencode"] = {"at": iso(), **res}
+        print(f"  {e['id']} {'PASS' if res['ok'] else 'skip' if res['inconclusive'] else 'FAIL'} {res['latency_s']}s {res['detail'][:80]}", flush=True)
+        if "ModelDeprecated" in res["detail"]:
             e["status"], e["deprecated"] = "removed", True          # the provider says the model is deprecated (HTTP 410): never offer it again
-        else:
-            e["status"] = "active" if any(x["ok"] for x in conclusive.values()) else "degraded"
+        settle(e)
     return reg
 
 
