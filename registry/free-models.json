@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generated_at": "2026-11-29T18:21:03+0200",
+ "generated_at": "2026-12-30T07:12:18+0200",
  "models": [
   {
    "id": "opencode-go/iceman-contributor-free",
@@ -18,14 +18,17 @@
    ],
    "notes": "Strongest general free model we run on; 262K context.",
    "rank": 10,
-   "status": "active",
+   "status": "unverified",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {
     "opencode": {
-     "at": "2026-11-29T18:22:43+0200",
+     "at": "2026-12-30T07:12:19+0200",
+     "test": "task",
      "ok": false,
-     "detail": "timeout",
-     "latency_s": 100.0
+     "detail": "not reachable inside the fence (needs a login)",
+     "rate_limited": false,
+     "inconclusive": true,
+     "latency_s": 1.3
     },
     "pi": {
      "at": "2026-11-29T18:24:23+0200",
@@ -38,7 +41,103 @@
     "opencode",
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
+  },
+  {
+   "id": "opencode/deepseek-v4.1-flash-free",
+   "provider": "opencode",
+   "model": "deepseek-v4.1-flash-free",
+   "tier": "free",
+   "context": null,
+   "max_output": null,
+   "features": {
+    "thinking": false,
+    "images": false
+   },
+   "restrictions": [],
+   "notes": "",
+   "rank": 12,
+   "status": "active",
+   "first_seen": "2026-11-29T18:11:30+0200",
+   "verified": {
+    "opencode": {
+     "at": "2026-12-30T07:12:30+0200",
+     "test": "task",
+     "ok": true,
+     "detail": "ok",
+     "rate_limited": false,
+     "inconclusive": false,
+     "latency_s": 10.9
+    }
+   },
+   "harnesses": [
+    "opencode"
+   ],
+   "last_seen": "2026-12-30T07:12:18+0200"
+  },
+  {
+   "id": "opencode/nemotron-3.5-super-vl-free",
+   "provider": "opencode",
+   "model": "nemotron-3.5-super-vl-free",
+   "tier": "free",
+   "context": null,
+   "max_output": null,
+   "features": {
+    "thinking": false,
+    "images": false
+   },
+   "restrictions": [],
+   "notes": "",
+   "rank": 14,
+   "status": "active",
+   "first_seen": "2026-11-29T18:11:30+0200",
+   "verified": {
+    "opencode": {
+     "at": "2026-12-30T07:13:08+0200",
+     "test": "task",
+     "ok": true,
+     "detail": "ok",
+     "rate_limited": false,
+     "inconclusive": false,
+     "latency_s": 37.4
+    }
+   },
+   "harnesses": [
+    "opencode"
+   ],
+   "last_seen": "2026-12-30T07:12:18+0200"
+  },
+  {
+   "id": "opencode/mimo-v2.6-flash-free",
+   "provider": "opencode",
+   "model": "mimo-v2.6-flash-free",
+   "tier": "free",
+   "context": null,
+   "max_output": null,
+   "features": {
+    "thinking": false,
+    "images": false
+   },
+   "restrictions": [],
+   "notes": "",
+   "rank": 16,
+   "status": "active",
+   "first_seen": "2026-11-29T18:11:30+0200",
+   "verified": {
+    "opencode": {
+     "at": "2026-12-30T07:13:42+0200",
+     "test": "task",
+     "ok": true,
+     "detail": "ok",
+     "rate_limited": false,
+     "inconclusive": false,
+     "latency_s": 34.4
+    }
+   },
+   "harnesses": [
+    "opencode"
+   ],
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "opencode-go/beam-free",
@@ -56,7 +155,7 @@
    ],
    "notes": "1M context, sparse MoE; the Pi fallback.",
    "rank": 20,
-   "status": "active",
+   "status": "unverified",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {
     "opencode": {
@@ -73,10 +172,9 @@
     }
    },
    "harnesses": [
-    "opencode",
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "opencode-go/hy4-flash-free",
@@ -92,7 +190,7 @@
    "restrictions": [],
    "notes": "1M context, image understanding.",
    "rank": 30,
-   "status": "active",
+   "status": "unverified",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {
     "opencode": {
@@ -109,10 +207,9 @@
     }
    },
    "harnesses": [
-    "opencode",
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "opencode/nemotron-3.5-lightning-free",
@@ -128,20 +225,23 @@
    "restrictions": [],
    "notes": "Fast; good for mechanical tasks.",
    "rank": 35,
-   "status": "degraded",
+   "status": "active",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {
     "opencode": {
-     "at": "2026-11-29T18:29:23+0200",
-     "ok": false,
-     "detail": "timeout",
-     "latency_s": 100.0
+     "at": "2026-12-30T07:14:33+0200",
+     "test": "task",
+     "ok": true,
+     "detail": "ok",
+     "rate_limited": false,
+     "inconclusive": false,
+     "latency_s": 50.6
     }
    },
    "harnesses": [
     "opencode"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "opencode-go/hungerg-free",
@@ -157,7 +257,7 @@
    "restrictions": [],
    "notes": "1M context, images and video; free for a limited time.",
    "rank": 40,
-   "status": "degraded",
+   "status": "removed",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {
     "opencode": {
@@ -186,7 +286,7 @@
    "restrictions": [],
    "notes": "Zen route of Beam.",
    "rank": 45,
-   "status": "degraded",
+   "status": "removed",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {
     "opencode": {
@@ -215,20 +315,23 @@
    "restrictions": [],
    "notes": "Zen route of Iceman.",
    "rank": 46,
-   "status": "degraded",
+   "status": "unverified",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {
     "opencode": {
-     "at": "2026-11-29T18:11:55+0200",
+     "at": "2026-12-30T07:14:34+0200",
+     "test": "task",
      "ok": false,
-     "detail": " warn, warning, error, fatal, none) --print-logs Print logs to stderr (server logs require --standalone) ERROR Unrecognized flag: --pure in command opencode run",
-     "latency_s": 0.0
+     "detail": "not reachable inside the fence (needs a login)",
+     "rate_limited": false,
+     "inconclusive": true,
+     "latency_s": 1.3
     }
    },
    "harnesses": [
     "opencode"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "opencode-go/longcat-2.5-free",
@@ -244,7 +347,7 @@
    "restrictions": [],
    "notes": "",
    "rank": 50,
-   "status": "degraded",
+   "status": "unverified",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {
     "pi": {
@@ -257,7 +360,7 @@
    "harnesses": [
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "openrouter/nvidia/nemotron-3.5-lightning:free",
@@ -273,14 +376,17 @@
    "restrictions": [],
    "notes": "The only OpenRouter free model verified in Pi on 2026-11-24.",
    "rank": 60,
-   "status": "active",
+   "status": "unverified",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {
     "opencode": {
-     "at": "2026-11-29T18:12:01+0200",
+     "at": "2026-12-30T07:14:35+0200",
+     "test": "task",
      "ok": false,
-     "detail": " warn, warning, error, fatal, none) --print-logs Print logs to stderr (server logs require --standalone) ERROR Unrecognized flag: --pure in command opencode run",
-     "latency_s": 0.0
+     "detail": "not reachable inside the fence (needs a login)",
+     "rate_limited": false,
+     "inconclusive": true,
+     "latency_s": 1.3
     },
     "pi": {
      "at": "2026-11-29T18:12:07+0200",
@@ -293,7 +399,7 @@
     "opencode",
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "apinex/free/deepseek-v4-flash-0731",
@@ -315,7 +421,7 @@
    "harnesses": [
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "apinex/free/deepseek-v4-pro-0813",
@@ -337,7 +443,7 @@
    "harnesses": [
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "apinex/free/deepseek-v4.1-flash",
@@ -359,7 +465,7 @@
    "harnesses": [
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "apinex/free/glm-5.3-flash",
@@ -381,7 +487,7 @@
    "harnesses": [
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "apinex/free/gpt-6-luna",
@@ -403,7 +509,7 @@
    "harnesses": [
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "apinex/free/mimo-v2.6-pro",
@@ -425,7 +531,7 @@
    "harnesses": [
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "apinex/free/qwen-3.8-max",
@@ -447,7 +553,7 @@
    "harnesses": [
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "iceman-go/iceman-contributor-free",
@@ -469,29 +575,7 @@
    "harnesses": [
     "opencode"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
-  },
-  {
-   "id": "opencode/deepseek-v4.1-flash-free",
-   "provider": "opencode",
-   "model": "deepseek-v4.1-flash-free",
-   "tier": "free",
-   "context": null,
-   "max_output": null,
-   "features": {
-    "thinking": false,
-    "images": false
-   },
-   "restrictions": [],
-   "notes": "",
-   "rank": 100,
-   "status": "unverified",
-   "first_seen": "2026-11-29T18:11:30+0200",
-   "verified": {},
-   "harnesses": [
-    "opencode"
-   ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "opencode/flint-40b-free",
@@ -507,13 +591,35 @@
    "restrictions": [],
    "notes": "",
    "rank": 100,
-   "status": "unverified",
+   "status": "removed",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {},
    "harnesses": [
     "opencode"
    ],
    "last_seen": "2026-11-29T18:21:03+0200"
+  },
+  {
+   "id": "opencode/flint-v1.1-free",
+   "provider": "opencode",
+   "model": "flint-v1.1-free",
+   "tier": "free",
+   "context": null,
+   "max_output": null,
+   "features": {
+    "thinking": false,
+    "images": false
+   },
+   "restrictions": [],
+   "notes": "",
+   "rank": 100,
+   "status": "unverified",
+   "first_seen": "2026-12-30T07:12:18+0200",
+   "verified": {},
+   "harnesses": [
+    "opencode"
+   ],
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "opencode/hy4-flash-free",
@@ -535,12 +641,12 @@
    "harnesses": [
     "opencode"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
-   "id": "opencode/mimo-v2.6-flash-free",
+   "id": "opencode/muse-ember-1.1-free",
    "provider": "opencode",
-   "model": "mimo-v2.6-flash-free",
+   "model": "muse-ember-1.1-free",
    "tier": "free",
    "context": null,
    "max_output": null,
@@ -552,34 +658,12 @@
    "notes": "",
    "rank": 100,
    "status": "unverified",
-   "first_seen": "2026-11-29T18:11:30+0200",
+   "first_seen": "2026-12-30T07:12:18+0200",
    "verified": {},
    "harnesses": [
     "opencode"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
-  },
-  {
-   "id": "opencode/nemotron-3.5-super-vl-free",
-   "provider": "opencode",
-   "model": "nemotron-3.5-super-vl-free",
-   "tier": "free",
-   "context": null,
-   "max_output": null,
-   "features": {
-    "thinking": false,
-    "images": false
-   },
-   "restrictions": [],
-   "notes": "",
-   "rank": 100,
-   "status": "unverified",
-   "first_seen": "2026-11-29T18:11:30+0200",
-   "verified": {},
-   "harnesses": [
-    "opencode"
-   ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "opencode/seaglass-alpha-free",
@@ -595,7 +679,7 @@
    "restrictions": [],
    "notes": "",
    "rank": 100,
-   "status": "unverified",
+   "status": "removed",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {},
    "harnesses": [
@@ -617,7 +701,7 @@
    "restrictions": [],
    "notes": "",
    "rank": 100,
-   "status": "unverified",
+   "status": "removed",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {},
    "harnesses": [
@@ -639,7 +723,7 @@
    "restrictions": [],
    "notes": "",
    "rank": 100,
-   "status": "unverified",
+   "status": "removed",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {},
    "harnesses": [
@@ -669,7 +753,7 @@
     "opencode",
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "openrouter/google/gemma-4-31b-it:free",
@@ -692,7 +776,7 @@
     "opencode",
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "openrouter/liquid/lfm-3-1.7b:free",
@@ -715,7 +799,7 @@
     "opencode",
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
@@ -738,7 +822,7 @@
     "opencode",
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
@@ -760,7 +844,7 @@
    "harnesses": [
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -783,7 +867,7 @@
     "opencode",
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "openrouter/nvidia/nemotron-3.5-super-vl:free",
@@ -806,7 +890,7 @@
     "opencode",
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "openrouter/openrouter/free",
@@ -829,7 +913,7 @@
     "opencode",
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "openrouter/particle-ai/particle-1:free",
@@ -852,7 +936,29 @@
     "opencode",
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
+  },
+  {
+   "id": "openrouter/prime-intellect/intellect-4:free",
+   "provider": "openrouter",
+   "model": "prime-intellect/intellect-4:free",
+   "tier": "free",
+   "context": null,
+   "max_output": null,
+   "features": {
+    "thinking": false,
+    "images": false
+   },
+   "restrictions": [],
+   "notes": "",
+   "rank": 100,
+   "status": "unverified",
+   "first_seen": "2026-12-30T07:12:18+0200",
+   "verified": {},
+   "harnesses": [
+    "opencode"
+   ],
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "openrouter/recursive/flint-v1.0:free",
@@ -868,7 +974,7 @@
    "restrictions": [],
    "notes": "",
    "rank": 100,
-   "status": "unverified",
+   "status": "removed",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {},
    "harnesses": [
@@ -876,6 +982,72 @@
     "pi"
    ],
    "last_seen": "2026-11-29T18:21:03+0200"
+  },
+  {
+   "id": "openrouter/recursive/flint-v1.1:free",
+   "provider": "openrouter",
+   "model": "recursive/flint-v1.1:free",
+   "tier": "free",
+   "context": null,
+   "max_output": null,
+   "features": {
+    "thinking": false,
+    "images": false
+   },
+   "restrictions": [],
+   "notes": "",
+   "rank": 100,
+   "status": "unverified",
+   "first_seen": "2026-12-30T07:12:18+0200",
+   "verified": {},
+   "harnesses": [
+    "opencode"
+   ],
+   "last_seen": "2026-12-30T07:12:18+0200"
+  },
+  {
+   "id": "openrouter/scaledown/toolcall:free",
+   "provider": "openrouter",
+   "model": "scaledown/toolcall:free",
+   "tier": "free",
+   "context": null,
+   "max_output": null,
+   "features": {
+    "thinking": false,
+    "images": false
+   },
+   "restrictions": [],
+   "notes": "",
+   "rank": 100,
+   "status": "unverified",
+   "first_seen": "2026-12-30T07:12:18+0200",
+   "verified": {},
+   "harnesses": [
+    "opencode"
+   ],
+   "last_seen": "2026-12-30T07:12:18+0200"
+  },
+  {
+   "id": "openrouter/z-ai/glm-5.3:free",
+   "provider": "openrouter",
+   "model": "z-ai/glm-5.3:free",
+   "tier": "free",
+   "context": null,
+   "max_output": null,
+   "features": {
+    "thinking": false,
+    "images": false
+   },
+   "restrictions": [],
+   "notes": "",
+   "rank": 100,
+   "status": "unverified",
+   "first_seen": "2026-12-30T07:12:18+0200",
+   "verified": {},
+   "harnesses": [
+    "opencode"
+   ],
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "orcarouter/deepseek/deepseek-v4-flash-free",
@@ -891,13 +1063,35 @@
    "restrictions": [],
    "notes": "",
    "rank": 100,
-   "status": "unverified",
+   "status": "removed",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {},
    "harnesses": [
     "opencode"
    ],
    "last_seen": "2026-11-29T18:21:03+0200"
+  },
+  {
+   "id": "orcarouter/deepseek/deepseek-v4.1-flash-1214-free",
+   "provider": "orcarouter",
+   "model": "deepseek/deepseek-v4.1-flash-1214-free",
+   "tier": "free",
+   "context": null,
+   "max_output": null,
+   "features": {
+    "thinking": false,
+    "images": false
+   },
+   "restrictions": [],
+   "notes": "",
+   "rank": 100,
+   "status": "unverified",
+   "first_seen": "2026-12-30T07:12:18+0200",
+   "verified": {},
+   "harnesses": [
+    "opencode"
+   ],
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "orcarouter/orcarouter/free",
@@ -919,7 +1113,7 @@
    "harnesses": [
     "opencode"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "orcarouter/tencent/hy3-free",
@@ -935,7 +1129,7 @@
    "restrictions": [],
    "notes": "",
    "rank": 100,
-   "status": "unverified",
+   "status": "removed",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {},
    "harnesses": [
@@ -963,7 +1157,7 @@
    "harnesses": [
     "opencode"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "sophea/qwen4-max-free",
@@ -979,7 +1173,7 @@
    "restrictions": [],
    "notes": "",
    "rank": 100,
-   "status": "unverified",
+   "status": "removed",
    "first_seen": "2026-11-29T18:11:30+0200",
    "verified": {},
    "harnesses": [
@@ -1007,7 +1201,7 @@
    "harnesses": [
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   },
   {
    "id": "zai_free/glm-4.7-flash",
@@ -1029,7 +1223,7 @@
    "harnesses": [
     "pi"
    ],
-   "last_seen": "2026-11-29T18:21:03+0200"
+   "last_seen": "2026-12-30T07:12:18+0200"
   }
  ]
 }

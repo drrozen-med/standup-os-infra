@@ -18,18 +18,26 @@ The API runs as a Cloudflare Worker, so every agent on every machine can reach i
 - Consumption: one D1 read per request for the register and one for the state, one write only when an agent reports. Free plan limits are 100k
   requests/day and 100k D1 rows written/day; a handful of agents use a tiny fraction. (KV was tried first and dropped: this account's free KV write quota
   was already used up for the day.)
-- `python3 -m pytest registry/test_free_models.py` (local API, 13 tests) and `node --test registry/worker/test/logic.test.mjs` (Worker, 5 tests).
+- `python3 -m pytest registry/test_free_models.py` (local API) and `node --test registry/worker/test/logic.test.mjs` (Worker, 5 tests).
+
+## What "active" means
+
+A model must finish a real multi-step job: read a small broken project, run its tests, edit the code and rerun until they pass. The probe
+checks the result itself. A one-line reply, a catalog listing, an agent's success report or a pass older than 14 days does not count.
+Candidates run only inside the macOS sandbox runner of the `free-models` skill (`~/.claude/skills/free-models/free-run`, or
+`FREE_MODELS_RUNNER`); without it the test is skipped. The fence has no logins, so models that need one (`opencode-go/...`, `openrouter/...`)
+and Pi-only models cannot be proven this way and stay `unverified`. The scheduled probe does not run the test: run `probe --smoke` to renew it.
 
 ## Run
 
 ```bash
 python3 registry/free_models.py probe             # refresh the register from the live catalogs (about 2 s)
-python3 registry/free_models.py probe --smoke     # ... and smoke-test the ranked models in each harness (slow, uses free quota)
+python3 registry/free_models.py probe --smoke     # ... and run the task test on the ranked opencode models (fenced, slow, uses free quota)
 python3 registry/free_models.py show              # print it
 python3 registry/free_models.py serve             # API on http://127.0.0.1:8097
 python3 registry/free_models.py chain --harness pi
 python3 registry/free_models.py next --harness pi --exclude opencode-go/beam-free
-python3 -m pytest registry/test_free_models.py    # 10 tests
+python3 -m pytest registry/test_free_models.py    
 ```
 
 `registry/install-launchd.sh [--with-local-server]` installs the 6-hourly probe-and-publish job for this checkout (it fills in the repo path and the Pi/opencode locations); the local server job is optional because the Worker is the shared API.
@@ -77,8 +85,8 @@ while True:
 ## Fields
 
 `id` (`provider/model`), `harnesses` (`pi`, `opencode`), `context`, `max_output`, `features`, `restrictions` (for example Iceman trains on request
-data), `notes`, `rank`, `status` (`active` smoke test passed in some harness, `unverified` seen in a catalog only, `degraded` failed its smoke
-test, `removed` gone from both catalogs), `verified` (per harness: when, ok, detail, latency), `first_seen`, `last_seen`.
+data), `notes`, `rank`, `status` (`active` passed the task test in the last 14 days, `unverified` no current proof, `degraded` failed the task test,
+`removed` gone from both catalogs), `verified` (per harness: when, ok, detail, latency), `first_seen`, `last_seen`.
 
 ## What this replaces
 
