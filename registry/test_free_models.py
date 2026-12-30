@@ -159,6 +159,21 @@ class TaskGate(Base):
             self.assertEqual(e["status"], "unverified")
 
 
+class SkillList(Base):
+    def test_writes_top_passing_opencode_models(self):
+        reg = {"models": [entry(f"opencode/m{i}-free", i, harnesses=("opencode",)) for i in range(6)]
+               + [entry("opencode/bad-free", 0, harnesses=("opencode",), status="degraded")]}
+        out = self.tmp / "models.txt"
+        fm.write_skill_list(reg, {}, out)
+        self.assertEqual([l for l in out.read_text().splitlines() if not l.startswith("#")], [f"opencode/m{i}-free" for i in range(4)])
+
+    def test_never_empties_the_list(self):
+        out = self.tmp / "models.txt"
+        out.write_text("opencode/old-free\n")
+        self.assertEqual(fm.write_skill_list({"models": [entry("opencode/a-free", status="unverified")]}, {}, out), [])
+        self.assertEqual(out.read_text(), "opencode/old-free\n")
+
+
 class Api(Base):
     def setUp(self):
         super().setUp()

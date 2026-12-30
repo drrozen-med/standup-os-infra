@@ -9,6 +9,7 @@ for "the next free model to try", and tell when one fails so everyone else skips
   python3 registry/free_models.py show [--harness pi|opencode]            # print the register
   python3 registry/free_models.py chain --harness pi                      # the ordered fallback chain right now
   python3 registry/free_models.py next --harness pi [--exclude a,b]       # the single next model to try
+  python3 registry/free_models.py skill-list [--out FILE]                 # write the passing models for the free-models skill
   python3 registry/free_models.py serve [--port 8097]                     # the API on 127.0.0.1
   python3 registry/free_models.py publish                                 # push the register to the Cloudflare Worker (env FREE_MODELS_API_URL, FREE_MODELS_ADMIN_TOKEN)
 
@@ -42,6 +43,7 @@ PI_BIN = os.environ.get("PI_BIN") or shutil.which("pi") or str(Path.home() / ".n
 OC_BIN = os.environ.get("OPENCODE_BIN") or shutil.which("opencode") or str(Path.home() / ".opencode/bin/opencode")
 HARNESSES = ("pi", "opencode")
 RUNNER = Path(os.environ.get("FREE_MODELS_RUNNER") or Path.home() / ".claude/skills/free-models/free-run")
+SKILL_LIST = RUNNER.parent / "models.txt"      # what the free-models skill tries, in order
 PASS_TTL_S = 14 * 86400          # free models change under the same name: an older pass is no longer proof
 DEFAULT_PORT = 8097
 RATE_RE = re.compile(r"429|rate.?limit|usage limit|quota|too many requests|retry(ing)? in", re.I)
@@ -260,8 +262,8 @@ def smoke(model_id, timeout=240):
                 detail = re.sub(r"\s+", " ", text.strip())[-160:]
                 if "== " not in r.stdout:                      # the runner stopped before any model ran
                     return result(False, "runner: " + detail, inconclusive=True)
-                if "provider.no-route" in text:                # needs a login, and the fence has none
-                    return result(False, "not reachable inside the fence (needs a login)", inconclusive=True)
+                if "provider.no-route" in text:                # no login inside the fence, or the provider is not serving it
+                    return result(False, "not available inside the fence (no login, or not being served)", inconclusive=True)
                 return result(False, detail, rate_limited=bool(RATE_RE.search(text)), inconclusive="timed out after" in text)
             test_file = wt / "test_shop.py"
             if test_file.is_symlink() or test_file.read_text() != TASK_TESTS:
@@ -313,6 +315,19 @@ def run_smoke(reg, ids=None, all_models=False):
             e["status"], e["deprecated"] = "removed", True          # the provider says the model is deprecated (HTTP 410): never offer it again
         settle(e)
     return reg
+
+
+def write_skill_list(reg, state, path, limit=4):
+    """Write the best opencode models with a current pass. No pass at all = keep the old list: a stale list beats an empty one."""
+    ids = [e["id"] for e, _ in candidates(reg, state, "opencode", include_cooling=True, statuses=("active",))][:limit]
+    if not ids:
+        print(f"no model has a current pass: {path} left as it was", file=sys.stderr)
+        return []
+    head = f"# Free models that fixed a real bug inside the fence. Best first. Written by registry/free_models.py, {iso()[:10]}.\n"
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(head + "".join(i + "\n" for i in ids))
+    os.replace(tmp, path)
+    return ids
 
 
 def probe(do_smoke=False, ids=None, all_models=False):
@@ -544,6 +559,7 @@ def main():
     n = sub.add_parser("next"); n.add_argument("--harness", required=True, choices=HARNESSES); n.add_argument("--exclude", default=""); n.add_argument("--min-context", type=int, default=0)
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=DEFAULT_PORT)
     sub.add_parser("publish")
+    sl = sub.add_parser("skill-list"); sl.add_argument("--out", type=Path, default=SKILL_LIST)
     a = ap.parse_args()
     if a.cmd == "probe":
         ids = [x for x in a.ids.split(",") if x] or None
@@ -560,6 +576,10 @@ def main():
         res, wait = next_model(load_register(), load_state(), a.harness, tuple(x for x in a.exclude.split(",") if x), a.min_context)
         print(json.dumps(res or {"error": "no free model available", "retry_after_s": wait}, indent=1))
         sys.exit(0 if res else 1)
+    elif a.cmd == "skill-list":
+        ids = write_skill_list(load_register(), load_state(), a.out)
+        print("\n".join(ids))
+        sys.exit(0 if ids else 1)
     elif a.cmd == "publish":
         publish()
     elif a.cmd == "serve":
